@@ -54,7 +54,6 @@ function calcular_P0(beta)
     S0  = Λ / μ  
     P0 = [S0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     
-    # CORREÇÃO: Nome corrigido para 'calcular_autovalores_jacobiana'
     valores = calcular_autovalores_jacobiana(P0, beta)
     est = verificar_estabilidade(valores)
     
@@ -77,8 +76,7 @@ function calcular_P1(beta)
     R1  = (η * Ir_star) / (y * ϕ * beta * Ir_star + μ)
     
     P1 = [S1, 0.0, Er1, 0.0, Ir1, 0.0, R1]
-    
-    # CORREÇÃO: Nome corrigido para 'calcular_autovalores_jacobiana'
+
     valores = calcular_autovalores_jacobiana(P1, beta)
     est = verificar_estabilidade(valores)
     
