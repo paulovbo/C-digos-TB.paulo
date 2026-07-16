@@ -77,3 +77,23 @@ XLSX.writetable(
     sheetname="Resultados",
     overwrite=true
 )
+
+# =========================================================================
+# ## DIAGRAMA
+
+beta_teste = 0.005  
+phi_teste  = 0.75   
+
+P0 = calcular_P0(beta_teste)  # Equilíbrio Livre da Doença
+P1 = calcular_P1(beta_teste)  # Equilíbrio de Cepa Resistente Isolada
+P2 = calcular_P2(beta_teste)  # Equilíbrio de Coexistence (Numérico via NLsolve)
+
+println("Suscetíveis no equilíbrio P1: ", P1[1][1])
+
+if P2 != nothing
+    println("Suscetíveis no equilíbrio P2: ", P2[1][1][1])
+end
+
+# 3. Verificação dos tipos de dados (Crucial para não dar erro de índice depois)
+println("Tipo do retorno do P1: ", typeof(P1))
+println("Tipo do retorno do P2: ", typeof(P2))
