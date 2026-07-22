@@ -71,20 +71,20 @@ function verificar_estabilidade(autovalores)
 end
 
 function calcular_P0(β)
-    # 1. Calcula as coordenadas do Equilíbrio Livre da Doença (ELD)
+    # Calcula as coordenadas do Equilíbrio Livre da Doença (ELD)
     S0 = Λ / μ
     
     # Monta o vetor P0 na ordem: S, Es, Er, Is, Ir, T, R
     P0 = (S0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
     
-    # 2. Calcula os limiares R0 para este cenário
+    # Calcula os limiares R0 para este cenário
     r0s_val = R0s(β) 
     r0r_val = R0r(β)
     
-    # 3. Calcula a matriz Jacobiana e os autovalores para o P0
+    # Calcula a matriz Jacobiana e os autovalores para o P0
     valores = calcular_autovalores_jacobiana(P0, β)
     
-    # 4. Verifica se o ponto é estável
+    # Verifica se o ponto é estável
     est = verificar_estabilidade(valores)
     
     # Retorna o ponto, os R0s calculados, os autovalores e o veredito de estabilidade
@@ -92,7 +92,7 @@ function calcular_P0(β)
 end
 
 function calcular_P1(β)
-    # 1. Calcula o R0r para saber se a cepa resistente consegue sobreviver
+    # Calcula o R0r para saber se a cepa resistente consegue sobreviver
     r0r_val = R0r(β)
     
     # --- A TRAVA BIOLÓGICA ---
@@ -101,7 +101,7 @@ function calcular_P1(β)
         return nothing
     end
     
-    # 2. Coeficientes do polinômio
+    # Coeficientes do polinômio
     c0 = -μ * (d_R * μ * (δ + μ) + δ * (η * μ + μ^2 - β * Λ * ϕ) + μ * (η * μ + μ^2 - p * β * Λ * ϕ))
     
     c1 = β * ϕ * (-d_R * μ * ((1 + y) * δ + (1 + x + y) * μ) - δ * (η * μ + (1 + y) * μ^2 - y * β * Λ * ϕ) - μ * ((1 + x) * η * μ + (1 + x + y) * μ^2 - (x + p * y) * β * Λ * ϕ))
@@ -110,7 +110,7 @@ function calcular_P1(β)
 
     c3 = -x * y * β^3 * (d_R + μ) * ϕ^3
 
-    # 3. Resolução numérica
+    # Resolução numérica
     poly = Polynomial([c0, c1, c2, c3])
     
     # Encontra todas as raízes do sistema
@@ -126,7 +126,7 @@ function calcular_P1(β)
     # Seleciona a menor raiz positiva viável fisicamente
     Ir1 = real(minimum(raizes_positivas))
 
-    # 4. Calcula as coordenadas do equilíbrio usando o Ir1 (CORRIGIDO)
+    # Calcula as coordenadas do equilíbrio usando o Ir1 
     S1 = Λ / (β * ϕ * Ir1 + μ)
     Er1 = ((1 - p) * ϕ * β * S1 * Ir1) / (δ + μ + x * ϕ * β * Ir1)
     R1 = (η * Ir1) / (y * ϕ * β * Ir1 + μ)
@@ -134,151 +134,108 @@ function calcular_P1(β)
     # Monta o vetor P1 (S, Es, Er, Is, Ir, T, R)
     P1 = (S1, 0.0, Er1, 0.0, Ir1, 0.0, R1)
     
-    # 4. Calcula o R0s para este cenário
+    # Calcula o R0s para este cenário
     r0s_val = R0s(β)
     
-    # 5. Calcula a matriz Jacobiana e os autovalores para o P1
+    # Calcula a matriz Jacobiana e os autovalores para o P1
     valores = calcular_autovalores_jacobiana(P1, β)
     
-    # 6. Verifica se o ponto é estável
+    # Verifica se o ponto é estável
     est = verificar_estabilidade(valores)
     
     return P1, r0s_val, r0r_val, valores, est
 end
 
 using Roots 
+using Roots # Certifique-se de ter o pacote instalado
 
 function calcular_P2(β)
-    limite_superior = Λ / μ # População máxima possível
-    
-    # 1. Função interna pra tentar zerar variando apenas Is_val
-    function equacao_para_zerar(Is_val)
+    # --- TRAVA BIOLÓGICA DUPLA ---
+    r0s_val = R0s(β)
+    r0r_val = R0r(β)
+
+    if r0s_val <= 1.0 || r0r_val <= 1.0
+        return nothing
+    end
+
+    limite_superior = Λ / μ
+
+    # FUNÇÃO INTERNA DE RESÍDUO PARA ENCONTRAR Is ---
+    function residuo_Is(Is_val)
+        # Coeficientes do polinômio de Ir em função de Is_val (Sua Equação 1)
+        coef0 = -d_S * (Is_val * y * β + μ) * (γ + μ) * (Is_val * x * β + δ + μ) - 
+                μ * (γ + μ) * (β^2 * (-1 + p) * p * δ + k * (δ + μ) + μ * (δ + μ)) - 
+                Is_val^2 * x * y * β^2 * (μ * (γ + μ) + k * (μ + γ * (α + σ + β * (-1 + p) * σ))) - 
+                Is_val * β * (β^2 * (-1 + p) * p * y * δ * (γ + μ) + μ * (γ + μ) * (x * μ + y * (δ + μ)) + β * k * (-1 + p) * x * γ * μ * σ + k * (x * μ * (γ + μ) + y * (δ + μ) * (μ + γ * (α + σ))))
         
-        A2 = -y * β^2 * (Is_val * x * β + δ + μ) * ϕ * (-γ * η - η * μ + μ * (d_S + k + μ) * ϕ + γ * (d_S + k + μ - k * σ) * ϕ)
-        
-        A1 = β * (-μ * (δ + μ) * ((d_S + k + μ) * (γ + μ) - k * γ * σ) * ϕ + 
-             y * (γ * η * μ * (δ + μ) + γ * (β * Λ * (δ + p * μ) - μ * (δ + μ) * (d_S + k + μ - k * σ)) * ϕ + 
-             μ * (η * μ * (δ + μ) - μ * (d_S + k + μ) * (δ + μ) * ϕ + β * Λ * (δ + p * μ) * ϕ)) + 
-             Is_val^2 * x * y * β^2 * (μ * (η - 2 * (d_S + k + μ) * ϕ) + γ * (η - (2 * d_S + k + k * α + 2 * μ - k * σ) * ϕ)) + 
-             Is_val * β * (-x * μ * ((d_S + k + μ) * (γ + μ) - k * γ * σ) * ϕ + 
-             y * (γ * η * (δ + μ + x * μ) + η * μ * (δ + μ + x * μ) + μ * (x * β * Λ - (d_S + k + μ) * (2 * δ + (2 + x) * μ)) * ϕ - 
-             γ * (2 * d_S * δ - x * β * Λ + d_S * (2 + x) * μ + 2 * δ * μ + (2 + x) * μ^2 + 
-             k * (δ + α * δ + μ + x * μ + α * μ - (δ + μ + x * μ) * σ)) * ϕ)))
-        
-        A0 = -d_S * (Is_val * β + μ) * (Is_val * y * β + μ) * (γ + μ) * (Is_val * x * β + δ + μ) - 
-             Is_val^3 * x * y * β^3 * (μ * (γ + μ) + k * (α * γ + μ)) + 
-             Is_val * β * (-μ * (γ + μ) * (-x * β * Λ + (k + μ) * (δ + μ + x * μ)) + 
-             y * (β * Λ * (γ + μ) * (δ + p * μ) - μ * (δ + μ) * (k * α * γ + (k + γ) * μ + μ^2)) + 
-             k * γ * μ * (δ + μ + x * μ) * σ) + 
-             μ * (β * Λ * (γ + μ) * (δ + p * μ) + μ * (δ + μ) * (-((k + μ) * (γ + μ)) + k * γ * σ)) - 
-             Is_val^2 * β^2 * ((γ + μ) * (-x * y * β * Λ + x * (1 + y) * μ^2 + y * μ * (δ + μ)) + 
-             k * (y * (α * γ + μ) * (δ + μ + x * μ) + x * μ * (γ + μ - γ * σ)))
-             
-        # Correção 2: Evita divisão por zero se A2 for nulo ou muito próximo de zero
-        if abs(A2) < 1e-12
+        coef1 = y * β * (Is_val * x * β * (η * (γ + μ) - ((d_S + k + μ) * (γ + μ) + β * k * (-1 + p) * γ * σ) * ϕ) + (γ + μ) * (μ * (η - (d_S + k + μ) * ϕ) + δ * (η - (d_S + k + β^2 * (-1 + p) * p + μ) * ϕ)))
+
+        if abs(coef1) < 1e-14
             return 1e5
         end
 
-        Δ = A1^2 - 4 * A2 * A0
-        if Δ < 0
-            return 1e5 # Sem raiz real
+        # Calcula Ir a partir de Is_val
+        Ir_val = -coef0 / coef1
+
+        # Trava para manter Ir em limites biologicamente aceitáveis
+        if Ir_val <= 0.0 || Ir_val > limite_superior
+            return 1e5
         end
-        
-        # Correção 6: Seleção robusta e consistente da raiz física de Ir
-        Ir1 = (-A1 + sqrt(Δ)) / (2 * A2)
-        Ir2 = (-A1 - sqrt(Δ)) / (2 * A2)
-        
-        Ir_val = -1.0
-        # Priorizamos a raiz que esteja dentro do limite físico da população [0, limite_superior]
-        if 0 < Ir1 < limite_superior
-            Ir_val = Ir1
-        elseif 0 < Ir2 < limite_superior
-            Ir_val = Ir2
-        end
-        
-        if Ir_val <= 0
-            return 1e5 # Ambas são negativas ou biologicamente impossíveis
-        end
-        
-        # Coeficientes do polinômio
-        coef4 = -x * y * β^3 * (d_R + μ) * (γ + μ) * ϕ^3
-        coef3 = -β^2 * ϕ^2 * (d_R * (γ + μ) * (2 * Is_val * x * y * β + y * δ + (x + y + x * y) * μ) + (γ + μ) * (x * μ * (η + μ) + y * μ * (δ + μ + x * μ) - x * y * β * Λ * ϕ) + Is_val * x * y * β * ((γ + μ) * (η + 2 * μ) + k * γ * (-1 + σ) * ϕ))
-        coef2 = β * ϕ * (-d_R * (γ + μ) * (Is_val * y * β * (Is_val * x * β + 2 * δ) + (Is_val * (x + (2 + x) * y) * β + δ + y * δ) * μ + (1 + x + y) * μ^2) + (γ + μ) * (μ * (-δ * (η + μ + y * μ) - μ * ((1 + x) * η + (1 + x + y) * μ)) + β * Λ * (x * μ + y * (δ + p * μ)) * ϕ) + Is_val * β * (-((γ + μ) * (x * μ * (η + μ) + y * δ * (η + 2 * μ) + y * μ * ((1 + x) * η + (2 + x) * μ))) + (x * y * β * Λ * (γ + μ) + k * γ * (x * α * μ - y * (δ + μ + x * μ) * (-1 + σ))) * ϕ) + Is_val^2 * x * y * β^2 * (-((γ + μ) * (η + μ)) + k * γ * (1 + α - σ) * ϕ))
-        coef1 = -d_R * (Is_val * β + μ) * (Is_val * y * β + μ) * (γ + μ) * (δ + μ) - (Is_val * β + μ) * (Is_val * y * β + μ) * (γ + μ) * (δ + μ) * (η + μ) + β * (Is_val^3 * k * x * y * α * β^2 * γ + Λ * μ * (γ + μ) * (δ + p * μ) + Is_val * (y * β * Λ * (γ + μ) * (δ + p * μ) + k * α * γ * μ * (δ + μ + x * μ) - k * y * γ * μ * (δ + μ) * (-1 + σ)) + Is_val^2 * k * β * γ * (x * α * μ + y * (δ + α * δ + μ + α * μ + x * α * μ - (δ + μ) * σ))) * ϕ
-        coef0 = Is_val * k * α * γ * (Is_val * β + μ) * (Is_val * y * β + μ) * (δ + μ)
-        
-        # Calcula o resíduo
-        residuo = coef4 * Ir_val^4 + coef3 * Ir_val^3 + coef2 * Ir_val^2 + coef1 * Ir_val + coef0
-        
-        return residuo
+
+        # Coeficientes do Polinômio de Is usando Ir_val 
+        coef0_Is = -((γ + μ) * (δ * η * μ + d_R * (δ + μ + Ir_val * x * β * ϕ) * (μ + Ir_val * y * β * ϕ) + μ * (μ + Ir_val * x * β * ϕ) * (η + μ + Ir_val * y * β * ϕ) + δ * (μ + Ir_val * y * β * ϕ) * (μ + β^2 * (-1 + p) * p * ϕ^2)))
+
+        coef1_Is = -β * (y * (γ + μ) * (δ + μ) * (η + μ) + y * (Ir_val * x * β * (γ + μ) * (η + μ) + k * γ * (δ + μ) * (-1 + α + σ)) * ϕ + (β * (-1 + p) * (k * x * α * γ * μ + β * p * y * δ * (γ + μ)) + Ir_val * k * x * y * β * γ * (-1 + α + σ)) * ϕ^2 + β * Ir_val * k * (-1 + p) * x * y * α * β * γ * ϕ^3 + d_R * y * (γ + μ) * (δ + μ + Ir_val * x * β * ϕ))
+
+        coef2_Is = -β^3 * k * (-1 + p) * x * y * α * γ * ϕ^2
+
+        # Retorna o resíduo da equação quadrática em Is_val
+        return coef2_Is * Is_val^2 + coef1_Is * Is_val + coef0_Is
     end
 
+    # --- SOLUÇÃO NUMÉRICA DO SISTEMA ---
     try
-        # Garantir mudança de sinal antes de chamar find_zero (evita travar o solver)
-        f_min = equacao_para_zerar(1e-8)
-        f_max = equacao_para_zerar(limite_superior)
-        
+        # Checa mudança de sinal no intervalo viável de infectados
+        f_min = residuo_Is(1e-8)
+        f_max = residuo_Is(limite_superior)
+
         if f_min * f_max > 0
-            # Se não há mudança de sinal, o método de bisseção não consegue encontrar raiz.
-            return nothing 
+            return nothing # Sem raiz no intervalo físico
         end
+
+        # Encontra o valor exato de Is
+        Is = find_zero(residuo_Is, (1e-8, limite_superior))
+
+        # Recalcula Ir com o Is final obtido
+        c0_f = -d_S * (Is * y * β + μ) * (γ + μ) * (Is * x * β + δ + μ) - 
+               μ * (γ + μ) * (β^2 * (-1 + p) * p * δ + k * (δ + μ) + μ * (δ + μ)) - 
+               Is^2 * x * y * β^2 * (μ * (γ + μ) + k * (μ + γ * (α + σ + β * (-1 + p) * σ))) - 
+               Is * β * (β^2 * (-1 + p) * p * y * δ * (γ + μ) + μ * (γ + μ) * (x * μ + y * (δ + μ)) + β * k * (-1 + p) * x * γ * μ * σ + k * (x * μ * (γ + μ) + y * (δ + μ) * (μ + γ * (α + σ))))
         
-        # O solver busca o Is_final perfeito
-        Is_final = find_zero(equacao_para_zerar, (1e-8, limite_superior))
-        
-        # Recalcula as variáveis finais usando a mesma lógica robusta de raízes
-        A2_f = -y * β^2 * (Is_final * x * β + δ + μ) * ϕ * (-γ * η - η * μ + μ * (d_S + k + μ) * ϕ + γ * (d_S + k + μ - k * σ) * ϕ)
-        A1_f = β * (-μ * (δ + μ) * ((d_S + k + μ) * (γ + μ) - k * γ * σ) * ϕ + y * (γ * η * μ * (δ + μ) + γ * (β * Λ * (δ + p * μ) - μ * (δ + μ) * (d_S + k + μ - k * σ)) * ϕ + μ * (η * μ * (δ + μ) - μ * (d_S + k + μ) * (δ + μ) * ϕ + β * Λ * (δ + p * μ) * ϕ)) + Is_final^2 * x * y * β^2 * (μ * (η - 2 * (d_S + k + μ) * ϕ) + γ * (η - (2 * d_S + k + k * α + 2 * μ - k * σ) * ϕ)) + Is_final * β * (-x * μ * ((d_S + k + μ) * (γ + μ) - k * γ * σ) * ϕ + y * (γ * η * (δ + μ + x * μ) + η * μ * (δ + μ + x * μ) + μ * (x * β * Λ - (d_S + k + μ) * (2 * δ + (2 + x) * μ)) * ϕ - γ * (2 * d_S * δ - x * β * Λ + d_S * (2 + x) * μ + 2 * δ * μ + (2 + x) * μ^2 + k * (δ + α * δ + μ + x * μ + α * μ - (δ + μ + x * μ) * σ)) * ϕ)))
-        A0_f = -d_S * (Is_final * β + μ) * (Is_final * y * β + μ) * (γ + μ) * (Is_final * x * β + δ + μ) - Is_final^3 * x * y * β^3 * (μ * (γ + μ) + k * (α * γ + μ)) + Is_final * β * (-μ * (γ + μ) * (-x * β * Λ + (k + μ) * (δ + μ + x * μ)) + y * (β * Λ * (γ + μ) * (δ + p * μ) - μ * (δ + μ) * (k * α * γ + (k + γ) * μ + μ^2)) + k * γ * μ * (δ + μ + x * μ) * σ) + μ * (β * Λ * (γ + μ) * (δ + p * μ) + μ * (δ + μ) * (-((k + μ) * (γ + μ)) + k * γ * σ)) - Is_final^2 * β^2 * ((γ + μ) * (-x * y * β * Λ + x * (1 + y) * μ^2 + y * μ * (δ + μ)) + k * (y * (α * γ + μ) * (δ + μ + x * μ) + x * μ * (γ + μ - γ * σ)))
-        
-        # Correção 3: Evita divisão por zero no cálculo final do Ir_final
-        if abs(A2_f) < 1e-12
+        c1_f = y * β * (Is * x * β * (η * (γ + μ) - ((d_S + k + μ) * (γ + μ) + β * k * (-1 + p) * γ * σ) * ϕ) + (γ + μ) * (μ * (η - (d_S + k + μ) * ϕ) + δ * (η - (d_S + k + β^2 * (-1 + p) * p + μ) * ϕ)))
+
+        Ir = -c0_f / c1_f
+
+        if Ir <= 0.0
             return nothing
         end
 
-        # Verifica o discriminante final antes de calcular a raiz quadrada
-        Δ_f = A1_f^2 - 4 * A2_f * A0_f
-        if Δ_f < 0
-            return nothing
-        end
-        
-        Ir1_f = (-A1_f + sqrt(Δ_f)) / (2 * A2_f)
-        Ir2_f = (-A1_f - sqrt(Δ_f)) / (2 * A2_f)
-        
-        Ir_final = -1.0
-        if 0 < Ir1_f < limite_superior
-            Ir_final = Ir1_f
-        elseif 0 < Ir2_f < limite_superior
-            Ir_final = Ir2_f
-        end
+        # --- RECONSTRUÇÃO COMPLETA DO PONTO DE EQUILÍBRIO P2 ---
+        S2  = Λ / (β * (Is + ϕ * Ir) + μ)
+        Es2 = ((1 - p) * β * S2 * Is) / (δ + μ + x * β * Is)
+        Er2 = ((1 - p) * ϕ * β * S2 * Ir) / (δ + μ + x * ϕ * β * Ir)
+        T2  = (k * Is) / (γ + μ)
+        R2  = (((1 - α - σ) * γ * T2) + η * Ir) / (y * β * Is + y * ϕ * β * Ir + μ)
 
-        if Ir_final <= 0
-            return nothing
-        end
-        
-        # Reconstrói o ponto de equilíbrio P2 completo
-        S2 = Λ / (β * (Is_final + ϕ * Ir_final) + μ)
-        Es2 = ((1 - p) * β * S2 * Is_final) / (δ + μ + x * β * Is_final)
-        Er2 = ((1 - p) * ϕ * β * S2 * Ir_final) / (δ + μ + x * ϕ * β * Ir_final)
-        T2 = (k * Is_final) / (γ + μ)
-        R2 = (((1 - α - σ) * γ * T2) + (η * Ir_final)) / (y * β * Is_final + y * ϕ * β * Ir_final + μ)
-        
-        P2 = (S2, Es2, Er2, Is_final, Ir_final, T2, R2)
-        
-        # Calcula estabilidade e limites
-        r0s_val = R0s(β)
-        r0r_val = R0r(β)
+        P2 = (S2, Es2, Er2, Is, Ir, T2, R2)
+
+        # Matriz Jacobiana e Estabilidade
         valores = calcular_autovalores_jacobiana(P2, β)
         est = verificar_estabilidade(valores)
-        
+
         return P2, r0s_val, r0r_val, valores, est
 
-        catch e
-        # Correção 7: Não esconde erros graves de programação no desenvolvimento
-        if e isa UndefVarError || e isa MethodError || e isa SyntaxError
-            @error "Erro crítico detectado no código:" exception=(e, catch_backtrace())
-            rethrow(e)
-        end
-        return nothing # Retorna nothing para erros matemáticos esperados de convergência
+    catch e
+        return nothing
     end
 end
