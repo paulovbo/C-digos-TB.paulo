@@ -1,12 +1,15 @@
 
+include("parameters_tb.jl")
 
-R0s(β) = (β * (Λ / μ) * (γ + μ) * (δ + p * μ)) / ((δ + μ) * ((μ + k + d_S) * (γ + μ) - σ * γ * k))
+R0s(β, ϕ) = (β * (Λ / μ) * (γ + μ) * (δ + p * μ)) / ((δ + μ) * ((μ + k + d_S) * (γ + μ) - σ * γ * k))
 
-R0r(β) = (ϕ * β * (Λ / μ) * (p * μ + δ)) / ((δ + μ) * (η + μ + d_R))
+R0r(β, ϕ) = (ϕ * β * (Λ / μ) * (p * μ + δ)) / ((δ + μ) * (η + μ + d_R))
 
+# variar ϕ e dar uma olhada no k 
 
+# Cálculo dos autovalores da Jacobiana (acrescentado ϕ na assinatura)
 function calcular_autovalores_jacobiana(
-    P, β
+    P, β, ϕ
 )
     # 1. Desempacotando o ponto de equilíbrio P
     S, Es, Er, Is, Ir, T, R = P 
@@ -55,12 +58,12 @@ function calcular_autovalores_jacobiana(
         0.0   0.0   0.0   J74   J75   J76   J77   # dR
     ]
 
-    # 4. Retornando os autovalores
+    # Retornando os autovalores
     return eigvals(J)
 end
 
+# Verificação de Estabilidade 
 function verificar_estabilidade(autovalores)
-    # Pega o maior valor da parte real entre todos os autovalores
     maior_autovalor_real = maximum(real.(autovalores))
     
     if maior_autovalor_real < 0
@@ -70,7 +73,7 @@ function verificar_estabilidade(autovalores)
     end
 end
 
-function calcular_P0(β)
+function calcular_P0(β, ϕ)
     # Calcula as coordenadas do Equilíbrio Livre da Doença (ELD)
     S0 = Λ / μ
     
@@ -78,11 +81,11 @@ function calcular_P0(β)
     P0 = (S0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
     
     # Calcula os limiares R0 para este cenário
-    r0s_val = R0s(β) 
-    r0r_val = R0r(β)
+    r0s_val = R0s(β, ϕ) 
+    r0r_val = R0r(β, ϕ)
     
     # Calcula a matriz Jacobiana e os autovalores para o P0
-    valores = calcular_autovalores_jacobiana(P0, β)
+    valores = calcular_autovalores_jacobiana(P0, β, ϕ)
     
     # Verifica se o ponto é estável
     est = verificar_estabilidade(valores)
@@ -91,9 +94,9 @@ function calcular_P0(β)
     return P0, r0s_val, r0r_val, valores, est
 end
 
-function calcular_P1(β)
+function calcular_P1(β, ϕ)
     # Calcula o R0r para saber se a cepa resistente consegue sobreviver
-    r0r_val = R0r(β)
+    r0r_val = R0r(β, ϕ)
     
     # --- A TRAVA BIOLÓGICA ---
     # Se o R0 da resistente for menor que 1, ela não se estabelece na população.
@@ -135,10 +138,10 @@ function calcular_P1(β)
     P1 = (S1, 0.0, Er1, 0.0, Ir1, 0.0, R1)
     
     # Calcula o R0s para este cenário
-    r0s_val = R0s(β)
+    r0s_val = R0s(β, ϕ)
     
     # Calcula a matriz Jacobiana e os autovalores para o P1
-    valores = calcular_autovalores_jacobiana(P1, β)
+    valores = calcular_autovalores_jacobiana(P1, β, ϕ)
     
     # Verifica se o ponto é estável
     est = verificar_estabilidade(valores)
@@ -146,96 +149,72 @@ function calcular_P1(β)
     return P1, r0s_val, r0r_val, valores, est
 end
 
-using Roots 
-using Roots # Certifique-se de ter o pacote instalado
-
-function calcular_P2(β)
-    # --- TRAVA BIOLÓGICA DUPLA ---
-    r0s_val = R0s(β)
-    r0r_val = R0r(β)
-
-    if r0s_val <= 1.0 || r0r_val <= 1.0
+function calcular_P2(β, ϕ)
+    r0s_val = R0s(β, ϕ)
+    r0r_val = R0r(β, ϕ)
+    
+    # --- TRAVA BIOLÓGICA ---
+    if r0s_val < 1.0 || r0r_val < 1.0
         return nothing
     end
 
-    limite_superior = Λ / μ
+    @var Is Ir
 
-    # FUNÇÃO INTERNA DE RESÍDUO PARA ENCONTRAR Is ---
-    function residuo_Is(Is_val)
-        # Coeficientes do polinômio de Ir em função de Is_val (Sua Equação 1)
-        coef0 = -d_S * (Is_val * y * β + μ) * (γ + μ) * (Is_val * x * β + δ + μ) - 
-                μ * (γ + μ) * (β^2 * (-1 + p) * p * δ + k * (δ + μ) + μ * (δ + μ)) - 
-                Is_val^2 * x * y * β^2 * (μ * (γ + μ) + k * (μ + γ * (α + σ + β * (-1 + p) * σ))) - 
-                Is_val * β * (β^2 * (-1 + p) * p * y * δ * (γ + μ) + μ * (γ + μ) * (x * μ + y * (δ + μ)) + β * k * (-1 + p) * x * γ * μ * σ + k * (x * μ * (γ + μ) + y * (δ + μ) * (μ + γ * (α + σ))))
-        
-        coef1 = y * β * (Is_val * x * β * (η * (γ + μ) - ((d_S + k + μ) * (γ + μ) + β * k * (-1 + p) * γ * σ) * ϕ) + (γ + μ) * (μ * (η - (d_S + k + μ) * ϕ) + δ * (η - (d_S + k + β^2 * (-1 + p) * p + μ) * ϕ)))
+    # eq1 dividida por Is (pois Is > 0 na coexistência)
+    eq1 = (1 - p) * β * (Is * x * β + δ) * Λ * (γ + μ) * (μ + y * β * (Is + Ir * ϕ)) - 
+          (Is * x * β + δ + μ) * (
+              -y * β * (Ir * η * (γ + μ) + Is * k * γ * (1 - α - σ)) * (Is * β + μ + Ir * β * ϕ) - 
+              p * β * Λ * (γ + μ) * (μ + y * β * (Is + Ir * ϕ)) + 
+              (d_S + μ) * (γ + μ) * (Is * β + μ + Ir * β * ϕ) * (μ + y * β * (Is + Ir * ϕ)) + 
+              k * (γ + μ - γ * σ) * (Is * β + μ + Ir * β * ϕ) * (μ + y * β * (Is + Ir * ϕ))
+          )
 
-        if abs(coef1) < 1e-14
-            return 1e5
-        end
+    # eq2 dividida por Ir (pois Ir > 0 na coexistência)
+    eq2 = (1 - p) * β * (Ir * ϕ * x * β + δ) * Λ * (γ + μ) * ϕ * (μ + y * β * (Is + Ir * ϕ)) - 
+          (δ + μ + Ir * x * β * ϕ) * (
+              -Ir * y * β * (Ir * η * (γ + μ) + Is * k * γ * (1 - α - σ)) * ϕ * (Is * β + μ + Ir * β * ϕ) - 
+              Ir * p * β * Λ * (γ + μ) * ϕ * (μ + y * β * (Is + Ir * ϕ)) - 
+              Is * k * α * γ * (Is * β + μ + Ir * β * ϕ) * (μ + y * β * (Is + Ir * ϕ)) + 
+              Ir * (γ + μ) * (d_R + η + μ) * (Is * β + μ + Ir * β * ϕ) * (μ + y * β * (Is + Ir * ϕ))
+          )
 
-        # Calcula Ir a partir de Is_val
-        Ir_val = -coef0 / coef1
+    resultado = HomotopyContinuation.solve([eq1, eq2]; show_progress=false)
+    todas_solucoes = real_solutions(resultado)
 
-        # Trava para manter Ir em limites biologicamente aceitáveis
-        if Ir_val <= 0.0 || Ir_val > limite_superior
-            return 1e5
-        end
+    # Filtra pares estritamente positivos (Is > 1e-5 e Ir > 1e-5) para evitar falso P1
+    solucoes_positivas = filter(sol -> sol[1] > 1e-5 && sol[2] > 1e-5, todas_solucoes)
 
-        # Coeficientes do Polinômio de Is usando Ir_val 
-        coef0_Is = -((γ + μ) * (δ * η * μ + d_R * (δ + μ + Ir_val * x * β * ϕ) * (μ + Ir_val * y * β * ϕ) + μ * (μ + Ir_val * x * β * ϕ) * (η + μ + Ir_val * y * β * ϕ) + δ * (μ + Ir_val * y * β * ϕ) * (μ + β^2 * (-1 + p) * p * ϕ^2)))
-
-        coef1_Is = -β * (y * (γ + μ) * (δ + μ) * (η + μ) + y * (Ir_val * x * β * (γ + μ) * (η + μ) + k * γ * (δ + μ) * (-1 + α + σ)) * ϕ + (β * (-1 + p) * (k * x * α * γ * μ + β * p * y * δ * (γ + μ)) + Ir_val * k * x * y * β * γ * (-1 + α + σ)) * ϕ^2 + β * Ir_val * k * (-1 + p) * x * y * α * β * γ * ϕ^3 + d_R * y * (γ + μ) * (δ + μ + Ir_val * x * β * ϕ))
-
-        coef2_Is = -β^3 * k * (-1 + p) * x * y * α * γ * ϕ^2
-
-        # Retorna o resíduo da equação quadrática em Is_val
-        return coef2_Is * Is_val^2 + coef1_Is * Is_val + coef0_Is
+    if isempty(solucoes_positivas)
+        return nothing
     end
 
-    # --- SOLUÇÃO NUMÉRICA DO SISTEMA ---
-    try
-        # Checa mudança de sinal no intervalo viável de infectados
-        f_min = residuo_Is(1e-8)
-        f_max = residuo_Is(limite_superior)
+    # Lista para armazenar TODOS os pontos P2 válidos
+    pontos_P2 = []
 
-        if f_min * f_max > 0
-            return nothing # Sem raiz no intervalo físico
-        end
+    for sol in solucoes_positivas
+        Is2, Ir2 = sol[1], sol[2]
 
-        # Encontra o valor exato de Is
-        Is = find_zero(residuo_Is, (1e-8, limite_superior))
+        A_denom = μ + β * (Is2 + ϕ * Ir2)
+        A2_rem  = μ + y * β * (Is2 + ϕ * Ir2)
 
-        # Recalcula Ir com o Is final obtido
-        c0_f = -d_S * (Is * y * β + μ) * (γ + μ) * (Is * x * β + δ + μ) - 
-               μ * (γ + μ) * (β^2 * (-1 + p) * p * δ + k * (δ + μ) + μ * (δ + μ)) - 
-               Is^2 * x * y * β^2 * (μ * (γ + μ) + k * (μ + γ * (α + σ + β * (-1 + p) * σ))) - 
-               Is * β * (β^2 * (-1 + p) * p * y * δ * (γ + μ) + μ * (γ + μ) * (x * μ + y * (δ + μ)) + β * k * (-1 + p) * x * γ * μ * σ + k * (x * μ * (γ + μ) + y * (δ + μ) * (μ + γ * (α + σ))))
-        
-        c1_f = y * β * (Is * x * β * (η * (γ + μ) - ((d_S + k + μ) * (γ + μ) + β * k * (-1 + p) * γ * σ) * ϕ) + (γ + μ) * (μ * (η - (d_S + k + μ) * ϕ) + δ * (η - (d_S + k + β^2 * (-1 + p) * p + μ) * ϕ)))
+        S2  = Λ / A_denom
+        Es2 = ((1 - p) * β * S2 * Is2) / (δ + μ + x * β * Is2)
+        Er2 = ((1 - p) * ϕ * β * S2 * Ir2) / (δ + μ + x * ϕ * β * Ir2)
+        T2  = (Is2 * k) / (γ + μ)
+        R2  = (Ir2 * η * (γ + μ) + Is2 * k * γ * (1 - α - σ)) / ((γ + μ) * A2_rem)
 
-        Ir = -c0_f / c1_f
+        P2 = (S2, Es2, Er2, Is2, Ir2, T2, R2)
 
-        if Ir <= 0.0
-            return nothing
-        end
-
-        # --- RECONSTRUÇÃO COMPLETA DO PONTO DE EQUILÍBRIO P2 ---
-        S2  = Λ / (β * (Is + ϕ * Ir) + μ)
-        Es2 = ((1 - p) * β * S2 * Is) / (δ + μ + x * β * Is)
-        Er2 = ((1 - p) * ϕ * β * S2 * Ir) / (δ + μ + x * ϕ * β * Ir)
-        T2  = (k * Is) / (γ + μ)
-        R2  = (((1 - α - σ) * γ * T2) + η * Ir) / (y * β * Is + y * ϕ * β * Ir + μ)
-
-        P2 = (S2, Es2, Er2, Is, Ir, T2, R2)
-
-        # Matriz Jacobiana e Estabilidade
-        valores = calcular_autovalores_jacobiana(P2, β)
+        valores = calcular_autovalores_jacobiana(P2, β, ϕ)
         est = verificar_estabilidade(valores)
 
-        return P2, r0s_val, r0r_val, valores, est
-
-    catch e
-        return nothing
+        push!(pontos_P2, (P2, r0s_val, r0r_val, valores, est))
     end
+
+    # Se houver apenas 1 solução, retorna a tupla direta. Se houver mais, retorna a lista.
+    return length(pontos_P2) == 1 ? pontos_P2[1] : pontos_P2
 end
+
+# Definição dos cenários de fitness da cepa resistente
+ phi_baixo = 0.7   # ϕ < 1: Cepa resistente com custo de fitness (menos transmissível)
+ phi_alto  = 1.2   # ϕ > 1: Cepa resistente com mutação compensatória (mais transmissível)

@@ -12,16 +12,13 @@ using TidierPlots
 import Makie.IntervalsBetween, Makie.Attributes
 using Makie
 using DifferentialEquations
-using Plots
 
 # 1. Parametros Demograficos
 const μ = 0.01296
 const Λ = 0.01296
 
 # 2. Parametros de Contagio e Progressao
-#β sera variavel
-const β = 0.0
-const ϕ = 0.3      
+# β e ϕ serão variaveis
 const p = 0.14   
 
 # 3. Parametros de Evolucao da Doenca
@@ -30,10 +27,10 @@ const x = 0.21
 const y = 0.40     
 
 # 4. Parametros de Tratamento e Desfecho
-const k = 6.5      
+const k = 4.0      
 const γ = 2.0      
 const σ = 0.14     
-const α = 0.4745   
+const α = 0.02   
 const η = 0.50     
 
 # 5. Mortalidades Especificas por TB

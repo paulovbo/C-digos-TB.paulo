@@ -4,96 +4,66 @@ include("parameters_tb.jl")
 include("functions_tb.jl")
 
 ##
+using DataFrames
+using XLSX
 
+# Definição dos parâmetros de teste para o cenário
+beta_teste = 15.0
+phi_teste  = 0.7
 
-beta_teste = 2.5
+# Cálculo dos pontos de equilíbrio do modelo
+p0_res = calcular_P0(beta_teste, phi_teste)
+p1_res = calcular_P1(beta_teste, phi_teste)
+p2_res = calcular_P2(beta_teste, phi_teste)
 
-P0 = calcular_P0(beta_teste)
-P1 = calcular_P1(beta_teste)
-P2 = calcular_P2(beta_teste)
+# Compartimentos das variáveis de estado 
 nomes = [:S, :Es, :Er, :Is, :Ir, :T, :R]
 
-#DataFrame
+dfs = DataFrame[]
 
-# Ponto P0 (Livre de Doença) 
-df0 = DataFrame([P0[1]], nomes)
-df0.estabilidade .= Int(P0[5])
-df0.ponto .= "P0"
-df0.R0s .= P0[2]
-df0.R0r .= P0[3]
+# Montagem de P0
+df_p0 = DataFrame([p0_res[1]], nomes)
+df_p0.estabilidade .= Int(p0_res[5])
+df_p0.ponto .= "P0"
+df_p0.R0s .= p0_res[2]
+df_p0.R0r .= p0_res[3]
+push!(dfs, df_p0)
 
-# Ponto P1 (Cepa Resistente)
-if P1 !== nothing
-
-    df1 = DataFrame([P1[1]], nomes)
-    df1.estabilidade .= Int(P1[5])
-    df1.ponto .= "P1"
-    df1.R0s .= P1[2]
-    df1.R0r .= P1[3]
-
-else
-
-    df1 = DataFrame()
-
+# Montagem de P1 (se existir)
+if !isnothing(p1_res)
+    df_p1 = DataFrame([p1_res[1]], nomes)
+    df_p1.estabilidade .= Int(p1_res[5])
+    df_p1.ponto .= "P1"
+    df_p1.R0s .= p1_res[2]
+    df_p1.R0r .= p1_res[3]
+    push!(dfs, df_p1)
 end
 
-# Ponto P2 (Coexistência)
-df2 = DataFrame()
-
-if P2 !== nothing
-
-    for eq in P2
-
-        df = DataFrame([eq[1]], nomes)
-
-        df.estabilidade .= Int(eq[5])
-        df.ponto .= "P2"
-        df.R0s .= eq[2]
-        df.R0r .= eq[3]
-
-        append!(df2, df)
-
+# Montagem de P2 (se existir)
+if !isnothing(p2_res)
+    # Garante o tratamento correto caso haja 1 ponto (tupla) ou múltiplos pontos (vetor)
+    pontos_p2 = p2_res isa Vector ? p2_res : [p2_res]
+    
+    for item in pontos_p2
+        df_p2 = DataFrame([item[1]], nomes)
+        df_p2.estabilidade .= Int(item[5])
+        df_p2.ponto .= "P2"
+        df_p2.R0s .= item[2]
+        df_p2.R0r .= item[3]
+        push!(dfs, df_p2)
     end
-
 end
 
-df_total = vcat(df0, df1, df2)
+# Unificação dos DataFrames
+df_total = vcat(dfs...)
 
+# Adição dos parâmetros testados ao DataFrame
 df_total.beta .= beta_teste
+df_total.phi  .= phi_teste
 
-cols = [
-    :beta,
-    :R0s,
-    :R0r,
-    :ponto,
-    :estabilidade
-]
+# Organização e reordenação das colunas
+cols_no_inicio = [:beta, :phi, :R0s, :R0r, :ponto, :estabilidade]
+select!(df_total, cols_no_inicio, Not(cols_no_inicio))
 
-select!(df_total, cols, Not(cols))
-
-XLSX.writetable(
-    "resultados_modelo.xlsx",
-    df_total,
-    sheetname="Resultados",
-    overwrite=true
-)
-
-# =========================================================================
-# ## DIAGRAMA
-
-beta_teste = 0.005  
-phi_teste  = 0.75   
-
-P0 = calcular_P0(beta_teste)  # Equilíbrio Livre da Doença
-P1 = calcular_P1(beta_teste)  # Equilíbrio de Cepa Resistente Isolada
-P2 = calcular_P2(beta_teste)  # Equilíbrio de Coexistence (Numérico via NLsolve)
-
-println("Suscetíveis no equilíbrio P1: ", P1[1][1])
-
-if P2 != nothing
-    println("Suscetíveis no equilíbrio P2: ", P2[1][1][1])
-end
-
-# 3. Verificação dos tipos de dados (Crucial para não dar erro de índice depois)
-println("Tipo do retorno do P1: ", typeof(P1))
-println("Tipo do retorno do P2: ", typeof(P2))
+# Exportação dos resultados em arquivo Excel
+XLSX.writetable("resultados_modelo_TB.xlsx", df_total, sheetname="Resultados", overwrite=true)
