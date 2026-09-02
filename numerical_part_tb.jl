@@ -1,6 +1,6 @@
 
 
-include("parameters_tb.jl")
+#include("parameters_tb.jl")
 include("functions_tb.jl")
 
 ##
@@ -15,6 +15,22 @@ phi_teste  = 0.7
 p0_res = calcular_P0(beta_teste, phi_teste)
 p1_res = calcular_P1(beta_teste, phi_teste)
 p2_res = calcular_P2(beta_teste, phi_teste)
+
+
+
+
+p1_res[1][1] # ponto de equilibrio da primeira raiz
+p1_res[1][2] # Rs
+p1_res[1][3] # Rr
+p1_res[1][4] # Autovalores
+p1_res[1][5] # estabilidade
+
+p2_res[1][1] # ponto de equilibrio da primeira raiz
+p2_res[1][2] # Rs
+p2_res[1][3] # Rr
+p2_res[1][4] # Autovalores
+p2_res[1][5] # estabilidade
+
 
 # Compartimentos das variáveis de estado 
 nomes = [:S, :Es, :Er, :Is, :Ir, :T, :R]
@@ -67,3 +83,37 @@ select!(df_total, cols_no_inicio, Not(cols_no_inicio))
 
 # Exportação dos resultados em arquivo Excel
 XLSX.writetable("resultados_modelo_TB.xlsx", df_total, sheetname="Resultados", overwrite=true)
+
+
+## ------------------------------
+
+
+betas = collect(0.5:0.5:20.0)
+phis = collect(0.1:0.1:2.0)
+
+
+colunas = [
+    :b1, :b5, :Ponto, 
+    :A, :Aw, :I, :Iw, :F, :Fw, :M, :Mw, :MT, 
+    :Q_val, :Estavel, :Origem
+]
+
+# 2. Inicialize o DataFrame vazio com os tipos (opcional, mas bom)
+df_equilibrios = DataFrame([col => Any[] for col in colunas])
+
+
+for β in betas
+    for ϕ in phis
+
+        # Cálculo dos pontos de equilíbrio do modelo
+        p0_res = calcular_P0(β, ϕ)
+        adicionar_resultado!(df_equilibrios, "P0", β, ϕ, p0_res)
+
+        p1_res = calcular_P1(β, ϕ)
+        adicionar_resultado!(df_equilibrios, "P1", β, ϕ, p1_res)
+        
+        p2_res = calcular_P2(β, ϕ)
+        adicionar_resultado!(df_equilibrios, "P2", β, ϕ, p2_res)
+
+    end
+end

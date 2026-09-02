@@ -127,26 +127,34 @@ function calcular_P1(β, ϕ)
     end
     
     # Seleciona a menor raiz positiva viável fisicamente
-    Ir1 = real(minimum(raizes_positivas))
-
-    # Calcula as coordenadas do equilíbrio usando o Ir1 
-    S1 = Λ / (β * ϕ * Ir1 + μ)
-    Er1 = ((1 - p) * ϕ * β * S1 * Ir1) / (δ + μ + x * ϕ * β * Ir1)
-    R1 = (η * Ir1) / (y * ϕ * β * Ir1 + μ)
-
-    # Monta o vetor P1 (S, Es, Er, Is, Ir, T, R)
-    P1 = (S1, 0.0, Er1, 0.0, Ir1, 0.0, R1)
+    # Ir1 = real(minimum(raizes_positivas))
     
     # Calcula o R0s para este cenário
     r0s_val = R0s(β, ϕ)
+
+    P1 = []
+
+    for Ir1 in raizes_positivas
+        # Calcula as coordenadas do equilíbrio usando o Ir1 
+        S1 = Λ / (β * ϕ * Ir1 + μ)
+        Er1 = ((1 - p) * ϕ * β * S1 * Ir1) / (δ + μ + x * ϕ * β * Ir1)
+        R1 = (η * Ir1) / (y * ϕ * β * Ir1 + μ)
+
+        P = (S1, 0.0, Er1, 0.0, Ir1, 0.0, R1)
+        
+        
+        # Calcula a matriz Jacobiana e os autovalores para o P1
+        valores = calcular_autovalores_jacobiana(P, β, ϕ)
+        
+        # Verifica se o ponto é estável
+        est = verificar_estabilidade(valores)
+
+        
+        push!(P1, (P, r0s_val, r0r_val, valores, est))
+    end
     
-    # Calcula a matriz Jacobiana e os autovalores para o P1
-    valores = calcular_autovalores_jacobiana(P1, β, ϕ)
     
-    # Verifica se o ponto é estável
-    est = verificar_estabilidade(valores)
-    
-    return P1, r0s_val, r0r_val, valores, est
+    return  P1
 end
 
 function calcular_P2(β, ϕ)
@@ -212,9 +220,51 @@ function calcular_P2(β, ϕ)
     end
 
     # Se houver apenas 1 solução, retorna a tupla direta. Se houver mais, retorna a lista.
-    return length(pontos_P2) == 1 ? pontos_P2[1] : pontos_P2
+    return pontos_P2
 end
 
 # Definição dos cenários de fitness da cepa resistente
  phi_baixo = 0.7   # ϕ < 1: Cepa resistente com custo de fitness (menos transmissível)
  phi_alto  = 1.2   # ϕ > 1: Cepa resistente com mutação compensatória (mais transmissível)
+
+
+
+
+
+ ######################################################
+
+
+# Função Gerente: decide se itera ou se salva direto
+function adicionar_resultado!(df, nome_ponto, b1, b5, resultado)
+    if isnothing(resultado)
+        return
+    end
+    
+    # P3, P5, P6 e P7 retornam Vector{Any} -> Fazemos loop
+    if resultado isa Vector
+        for res in resultado
+            extrair_e_salvar!(df, nome_ponto, b1, b5, res)
+        end
+    else
+        # P1, P2, P4 retornam uma Tupla única -> Salvamos direto
+        extrair_e_salvar!(df, nome_ponto, b1, b5, resultado)
+    end
+end
+
+# Função Operária: desempacota o pacote individual e joga no DataFrame
+function extrair_e_salvar!(df, nome_ponto, b1, b5, res)
+    # 1. Identifica se o pacote tem a tag de "Origem" (tamanho 5) ou não (tamanho 4)
+    # Se res for o P1, ele tem 4 elementos, então vira (ponto, q, val, est, "Padrão")
+    ponto, q_val, autovalores, est, tipo_origem = length(res) == 5 ? res : (res..., "Padrão")
+
+    # 2. Descompacta as 9 coordenadas do ponto (A, Aw, I, Iw, F, Fw, M, Mw, MT)
+    # Aqui 'ponto' é a tupla de 9 elementos que está na primeira posição de 'res'
+    A, Aw, I, Iw, F, Fw, M, Mw, MT = ponto
+
+    # 3. Push no DataFrame (mantenha a ordem exata das suas colunas!)
+    push!(df, [
+        b1, b5, nome_ponto, 
+        A, Aw, I, Iw, F, Fw, M, Mw, MT, 
+        q_val, est, tipo_origem
+    ])
+end

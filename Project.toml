@@ -1,0 +1,13 @@
+[deps]
+DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+DifferentialEquations = "0c46a032-eb83-5123-abaf-570d42b7fbaa"
+HomotopyContinuation = "f213a82b-91d6-5c5d-acf7-10f1c761b327"
+LaTeXStrings = "b964fa9f-0449-5b57-a5c2-d3ea65f4040f"
+LatinHypercubeSampling = "a5e1c1ea-c99a-51d3-a14d-a9a37257b02d"
+Makie = "ee78f7c6-11fb-53f2-987a-cfe4a2b5a57a"
+Polynomials = "f27b6e38-b328-58d1-80ce-0feddd5e7a45"
+ProgressMeter = "92933f4c-e287-5a05-a399-4b506db050ca"
+QuasiMonteCarlo = "8a4e6c94-4038-4cdc-81c3-7e6ffdb2a71b"
+TidierData = "fe2206b3-d496-4ee9-a338-6a095c4ece80"
+TidierPlots = "337ecbd1-5042-4e2a-ae6f-ca776f97570a"
+XLSX = "fdbf4ff8-1666-58a4-91e7-1b58723a45e0"

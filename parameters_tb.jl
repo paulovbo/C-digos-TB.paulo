@@ -12,6 +12,7 @@ using TidierPlots
 import Makie.IntervalsBetween, Makie.Attributes
 using Makie
 using DifferentialEquations
+using HomotopyContinuation
 
 # 1. Parametros Demograficos
 const μ = 0.01296
