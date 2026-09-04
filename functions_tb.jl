@@ -235,36 +235,34 @@ end
 
 
 # Função Gerente: decide se itera ou se salva direto
-function adicionar_resultado!(df, nome_ponto, b1, b5, resultado)
+function adicionar_resultado!(df, nome_ponto, β, ϕ, resultado)
     if isnothing(resultado)
         return
     end
     
-    # P3, P5, P6 e P7 retornam Vector{Any} -> Fazemos loop
+    # Se o retorno for uma lista/vetor, percorre cada equilíbrio
     if resultado isa Vector
         for res in resultado
-            extrair_e_salvar!(df, nome_ponto, b1, b5, res)
+            extrair_e_salvar!(df, nome_ponto, β, ϕ, res)
         end
     else
-        # P1, P2, P4 retornam uma Tupla única -> Salvamos direto
-        extrair_e_salvar!(df, nome_ponto, b1, b5, resultado)
+        # Se for uma Tupla única (como em P0)
+        extrair_e_salvar!(df, nome_ponto, β, ϕ, resultado)
     end
 end
 
 # Função Operária: desempacota o pacote individual e joga no DataFrame
-function extrair_e_salvar!(df, nome_ponto, b1, b5, res)
-    # 1. Identifica se o pacote tem a tag de "Origem" (tamanho 5) ou não (tamanho 4)
-    # Se res for o P1, ele tem 4 elementos, então vira (ponto, q, val, est, "Padrão")
-    ponto, q_val, autovalores, est, tipo_origem = length(res) == 5 ? res : (res..., "Padrão")
+function extrair_e_salvar!(df, nome_ponto, β, ϕ, res)
+    # res é a tupla: (ponto_7_comp, r0s_val, r0r_val, autovalores, estabilidade)
+    ponto, r0s_val, r0r_val, autovalores, est = res
 
-    # 2. Descompacta as 9 coordenadas do ponto (A, Aw, I, Iw, F, Fw, M, Mw, MT)
-    # Aqui 'ponto' é a tupla de 9 elementos que está na primeira posição de 'res'
-    A, Aw, I, Iw, F, Fw, M, Mw, MT = ponto
+    # Descompacta as coordenadas do modelo 
+    S, Es, Er, Is, Ir, T, R = ponto
 
-    # 3. Push no DataFrame (mantenha a ordem exata das suas colunas!)
+    # Adiciona a linha respeitando a ordem das colunas do DataFrame 
     push!(df, [
-        b1, b5, nome_ponto, 
-        A, Aw, I, Iw, F, Fw, M, Mw, MT, 
-        q_val, est, tipo_origem
+        β, ϕ, nome_ponto, 
+        S, Es, Er, Is, Ir, T, R, 
+        r0s_val, r0r_val, est
     ])
 end

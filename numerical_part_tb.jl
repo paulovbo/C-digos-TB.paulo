@@ -89,18 +89,15 @@ XLSX.writetable("resultados_modelo_TB.xlsx", df_total, sheetname="Resultados", o
 
 
 betas = collect(0.5:0.5:20.0)
-phis = collect(0.1:0.1:2.0)
-
+phis  = collect(0.1:0.1:2.0)
 
 colunas = [
-    :b1, :b5, :Ponto, 
-    :A, :Aw, :I, :Iw, :F, :Fw, :M, :Mw, :MT, 
-    :Q_val, :Estavel, :Origem
+    :beta, :phi, :ponto, 
+    :S, :Es, :Er, :Is, :Ir, :T, :R, 
+    :R0s, :R0r, :estabilidade
 ]
 
-# 2. Inicialize o DataFrame vazio com os tipos (opcional, mas bom)
 df_equilibrios = DataFrame([col => Any[] for col in colunas])
-
 
 for β in betas
     for ϕ in phis
