@@ -223,11 +223,6 @@ function calcular_P2(β, ϕ)
     return pontos_P2
 end
 
-# Definição dos cenários de fitness da cepa resistente
- phi_baixo = 0.7   # ϕ < 1: Cepa resistente com custo de fitness (menos transmissível)
- phi_alto  = 1.2   # ϕ > 1: Cepa resistente com mutação compensatória (mais transmissível)
-
-
 
 
 

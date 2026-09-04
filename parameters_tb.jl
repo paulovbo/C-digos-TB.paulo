@@ -13,7 +13,7 @@ import Makie.IntervalsBetween, Makie.Attributes
 using Makie
 using DifferentialEquations
 using HomotopyContinuation
-
+using CSV
 # 1. Parametros Demograficos
 const μ = 0.01296
 const Λ = 0.01296
@@ -28,7 +28,7 @@ const x = 0.21
 const y = 0.40     
 
 # 4. Parametros de Tratamento e Desfecho
-const k = 4.0      
+const k = 1.0#4.0     
 const γ = 2.0      
 const σ = 0.14     
 const α = 0.02   
