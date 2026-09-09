@@ -20,7 +20,7 @@ const Λ = 0.01296
 
 # 2. Parametros de Contagio e Progressao
 # β e ϕ serão variaveis
-const p = 0.14   
+const p_par = 0.14   
 
 # 3. Parametros de Evolucao da Doenca
 const δ = 0.0125   
@@ -28,7 +28,7 @@ const x = 0.21
 const y = 0.40     
 
 # 4. Parametros de Tratamento e Desfecho
-const k = 1.0#4.0     
+const k = 1.0     
 const γ = 2.0      
 const σ = 0.14     
 const α = 0.02   
