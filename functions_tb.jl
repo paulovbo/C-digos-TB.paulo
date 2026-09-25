@@ -137,8 +137,8 @@ function calcular_P1(β, ϕ)
     for Ir1 in raizes_positivas
         # Calcula as coordenadas do equilíbrio usando o Ir1 
         S1 = Λ / (β * ϕ * Ir1 + μ)
-        Er1 = ((1 - p) * ϕ * β * S1 * Ir1) / (δ + μ + x * ϕ * β * Ir1)
-        R1 = (η * Ir1) / (y * ϕ * β * Ir1 + μ)
+        Er1 = -((Ir1 * (-1 + p) * β * Λ * ϕ) / ((μ + Ir1 * β * ϕ) * (δ + μ + Ir1 * x * β * ϕ)))
+        R1 = (Ir1 * η) / (μ + Ir1 * y * β * ϕ)
 
         P = (S1, 0.0, Er1, 0.0, Ir1, 0.0, R1)
         
@@ -169,8 +169,8 @@ function calcular_P2(β, ϕ)
     @var Is Ir
 
     # eq1 dividida por Is (pois Is > 0 na coexistência)
-    eq1 = (1 - p) * β * (Is * x * β + δ) * Λ * (γ + μ) * (μ + y * β * (Is + Ir * ϕ)) - 
-          (Is * x * β + δ + μ) * (
+    eq1 = Is * (1 - p) * β * (Is * x * β + δ) * Λ * (γ + μ) * (μ + y * β * (Is + Ir * ϕ)) - 
+          Is * (Is * x * β + δ + μ) * (
               -y * β * (Ir * η * (γ + μ) + Is * k * γ * (1 - α - σ)) * (Is * β + μ + Ir * β * ϕ) - 
               p * β * Λ * (γ + μ) * (μ + y * β * (Is + Ir * ϕ)) + 
               (d_S + μ) * (γ + μ) * (Is * β + μ + Ir * β * ϕ) * (μ + y * β * (Is + Ir * ϕ)) + 
@@ -178,7 +178,7 @@ function calcular_P2(β, ϕ)
           )
 
     # eq2 dividida por Ir (pois Ir > 0 na coexistência)
-    eq2 = (1 - p) * β * (Ir * ϕ * x * β + δ) * Λ * (γ + μ) * ϕ * (μ + y * β * (Is + Ir * ϕ)) - 
+   eq2 = Ir * (1 - p) * β * (Ir * ϕ * x * β + δ) * Λ * (γ + μ) * ϕ * (μ + y * β * (Is + Ir * ϕ)) - 
           (δ + μ + Ir * x * β * ϕ) * (
               -Ir * y * β * (Ir * η * (γ + μ) + Is * k * γ * (1 - α - σ)) * ϕ * (Is * β + μ + Ir * β * ϕ) - 
               Ir * p * β * Λ * (γ + μ) * ϕ * (μ + y * β * (Is + Ir * ϕ)) - 
@@ -202,14 +202,14 @@ function calcular_P2(β, ϕ)
     for sol in solucoes_positivas
         Is2, Ir2 = sol[1], sol[2]
 
-        A_denom = μ + β * (Is2 + ϕ * Ir2)
-        A2_rem  = μ + y * β * (Is2 + ϕ * Ir2)
+        A = Is2 * β + μ + Ir2 * β * ϕ
+        A2 = μ + y * β * (Is2 + Ir2 * ϕ)
 
-        S2  = Λ / A_denom
-        Es2 = ((1 - p) * β * S2 * Is2) / (δ + μ + x * β * Is2)
-        Er2 = ((1 - p) * ϕ * β * S2 * Ir2) / (δ + μ + x * ϕ * β * Ir2)
+        S2  = Λ / (Is2 * β + μ + Ir2 * β * ϕ)
         T2  = (Is2 * k) / (γ + μ)
-        R2  = (Ir2 * η * (γ + μ) + Is2 * k * γ * (1 - α - σ)) / ((γ + μ) * A2_rem)
+        R2  = (Ir2 * η * (γ + μ) - Is2 * k * γ * (-1 + α + σ)) / ((γ + μ) * (μ + y * β * (Is2 + Ir2 * ϕ)))
+        Es2 = (Is2 * ((d_S + μ) * (γ + μ) * A * A2 + k * (γ + μ - γ * σ) * A * A2 - p * β * Λ * (γ + μ) * A2 - y * β * A * (Ir2 * η * (γ + μ) + Is2 * k * γ * (1 - α - σ)))) / ((γ + μ) * A * A2 * (Is2 * x * β + δ))
+        Er2 = (Ir2 * (d_R + η + μ) * A2 * A * (γ + μ) - Ir2 * p * β * Λ * ϕ * A2 * (γ + μ) - Ir2 * y * β * A * (Ir2 * η * (γ + μ) + Is2 * k * γ * (1 - α - σ)) * ϕ - Is2 * k * α * γ * A * A2) / ((γ + μ) * A * A2 * (δ + Ir2 * x * β * ϕ))
 
         P2 = (S2, Es2, Er2, Is2, Ir2, T2, R2)
 
