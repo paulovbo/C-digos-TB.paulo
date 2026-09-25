@@ -1,9 +1,9 @@
 
 include("parameters_tb.jl")
 
-R0s(β, ϕ) = (β * (Λ / μ) * (γ + μ) * (δ + p * μ)) / ((δ + μ) * ((μ + k + d_S) * (γ + μ) - σ * γ * k))
+R0s(β, ϕ) = (β * (Λ / μ) * (γ + μ) * (δ + p_par * μ)) / ((δ + μ) * ((μ + k + d_S) * (γ + μ) - σ * γ * k))
 
-R0r(β, ϕ) = (ϕ * β * (Λ / μ) * (p * μ + δ)) / ((δ + μ) * (η + μ + d_R))
+R0r(β, ϕ) = (ϕ * β * (Λ / μ) * (p_par * μ + δ)) / ((δ + μ) * (η + μ + d_R))
 
 # variar ϕ e dar uma olhada no k 
 
@@ -19,23 +19,23 @@ function calcular_autovalores_jacobiana(
     J14 = -β * S
     J15 = -β * ϕ * S
 
-    J21 = (1 - p) * β * Is
+    J21 = (1 - p_par) * β * Is
     J22 = -(δ + μ + x * β * Is)
-    J24 = (1 - p) * β * S - x * β * Es
+    J24 = (1 - p_par) * β * S - x * β * Es
 
-    J31 = (1 - p) * ϕ * β * Ir
+    J31 = (1 - p_par) * ϕ * β * Ir
     J33 = -(δ + μ + x * ϕ * β * Ir)
-    J35 = (1 - p) * ϕ * β * S - x * ϕ * β * Er
+    J35 = (1 - p_par) * ϕ * β * S - x * ϕ * β * Er
 
-    J41 = p * β * Is
+    J41 = p_par * β * Is
     J42 = δ + x * β * Is
-    J44 = p * β * S + x * β * Es + y * β * R - (k + μ + d_S)
+    J44 = p_par * β * S + x * β * Es + y * β * R - (k + μ + d_S)
     J46 = σ * γ
     J47 = y * β * Is
 
-    J51 = p * ϕ * β * Ir
+    J51 = p_par * ϕ * β * Ir
     J53 = δ + x * ϕ * β * Ir
-    J55 = p * ϕ * β * S + x * ϕ * β * Er + y * ϕ * β * R - (η + μ + d_R)
+    J55 = p_par * ϕ * β * S + x * ϕ * β * Er + y * ϕ * β * R - (η + μ + d_R)
     J56 = α * γ
     J57 = y * ϕ * β * Ir
 
@@ -105,9 +105,9 @@ function calcular_P1(β, ϕ)
     end
     
     # Coeficientes do polinômio
-    c0 = -μ * (d_R * μ * (δ + μ) + δ * (η * μ + μ^2 - β * Λ * ϕ) + μ * (η * μ + μ^2 - p * β * Λ * ϕ))
+    c0 = -μ * (d_R * μ * (δ + μ) + δ * (η * μ + μ^2 - β * Λ * ϕ) + μ * (η * μ + μ^2 - p_par * β * Λ * ϕ))
     
-    c1 = β * ϕ * (-d_R * μ * ((1 + y) * δ + (1 + x + y) * μ) - δ * (η * μ + (1 + y) * μ^2 - y * β * Λ * ϕ) - μ * ((1 + x) * η * μ + (1 + x + y) * μ^2 - (x + p * y) * β * Λ * ϕ))
+    c1 = β * ϕ * (-d_R * μ * ((1 + y) * δ + (1 + x + y) * μ) - δ * (η * μ + (1 + y) * μ^2 - y * β * Λ * ϕ) - μ * ((1 + x) * η * μ + (1 + x + y) * μ^2 - (x + p_par * y) * β * Λ * ϕ))
     
     c2 = β^2 * ϕ^2 * (-x * μ * (η + μ) - d_R * (x * μ + y * (δ + μ + x * μ)) - y * (δ * μ + (1 + x) * μ^2 - x * β * Λ * ϕ))
 
@@ -137,13 +137,18 @@ function calcular_P1(β, ϕ)
     for Ir1 in raizes_positivas
         # Calcula as coordenadas do equilíbrio usando o Ir1 
         S1 = Λ / (β * ϕ * Ir1 + μ)
+<<<<<<< HEAD
         Er1 = -((Ir1 * (-1 + p) * β * Λ * ϕ) / ((μ + Ir1 * β * ϕ) * (δ + μ + Ir1 * x * β * ϕ)))
         R1 = (Ir1 * η) / (μ + Ir1 * y * β * ϕ)
+=======
+        Er1 = ((1 - p_par) * ϕ * β * S1 * Ir1) / (δ + μ + x * ϕ * β * Ir1)
+        R1 = (η * Ir1) / (y * ϕ * β * Ir1 + μ)
+>>>>>>> cf4be9e89b444008a9c11187d4ec49e9d0dc65a5
 
         P = (S1, 0.0, Er1, 0.0, Ir1, 0.0, R1)
         
         
-        # Calcula a matriz Jacobiana e os autovalores para o P1
+        # Calcula a matriz Jacobiana e os autovalores p_parara o P1
         valores = calcular_autovalores_jacobiana(P, β, ϕ)
         
         # Verifica se o ponto é estável
@@ -169,19 +174,28 @@ function calcular_P2(β, ϕ)
     @var Is Ir
 
     # eq1 dividida por Is (pois Is > 0 na coexistência)
+<<<<<<< HEAD
     eq1 = Is * (1 - p) * β * (Is * x * β + δ) * Λ * (γ + μ) * (μ + y * β * (Is + Ir * ϕ)) - 
           Is * (Is * x * β + δ + μ) * (
+=======
+    eq1 = (1 - p_par) * β * (Is * x * β + δ) * Λ * (γ + μ) * (μ + y * β * (Is + Ir * ϕ)) - 
+          (Is * x * β + δ + μ) * (
+>>>>>>> cf4be9e89b444008a9c11187d4ec49e9d0dc65a5
               -y * β * (Ir * η * (γ + μ) + Is * k * γ * (1 - α - σ)) * (Is * β + μ + Ir * β * ϕ) - 
-              p * β * Λ * (γ + μ) * (μ + y * β * (Is + Ir * ϕ)) + 
+              p_par * β * Λ * (γ + μ) * (μ + y * β * (Is + Ir * ϕ)) + 
               (d_S + μ) * (γ + μ) * (Is * β + μ + Ir * β * ϕ) * (μ + y * β * (Is + Ir * ϕ)) + 
               k * (γ + μ - γ * σ) * (Is * β + μ + Ir * β * ϕ) * (μ + y * β * (Is + Ir * ϕ))
           )
 
     # eq2 dividida por Ir (pois Ir > 0 na coexistência)
+<<<<<<< HEAD
    eq2 = Ir * (1 - p) * β * (Ir * ϕ * x * β + δ) * Λ * (γ + μ) * ϕ * (μ + y * β * (Is + Ir * ϕ)) - 
+=======
+    eq2 = (1 - p_par) * β * (Ir * ϕ * x * β + δ) * Λ * (γ + μ) * ϕ * (μ + y * β * (Is + Ir * ϕ)) - 
+>>>>>>> cf4be9e89b444008a9c11187d4ec49e9d0dc65a5
           (δ + μ + Ir * x * β * ϕ) * (
               -Ir * y * β * (Ir * η * (γ + μ) + Is * k * γ * (1 - α - σ)) * ϕ * (Is * β + μ + Ir * β * ϕ) - 
-              Ir * p * β * Λ * (γ + μ) * ϕ * (μ + y * β * (Is + Ir * ϕ)) - 
+              Ir * p_par * β * Λ * (γ + μ) * ϕ * (μ + y * β * (Is + Ir * ϕ)) - 
               Is * k * α * γ * (Is * β + μ + Ir * β * ϕ) * (μ + y * β * (Is + Ir * ϕ)) + 
               Ir * (γ + μ) * (d_R + η + μ) * (Is * β + μ + Ir * β * ϕ) * (μ + y * β * (Is + Ir * ϕ))
           )
@@ -205,7 +219,13 @@ function calcular_P2(β, ϕ)
         A = Is2 * β + μ + Ir2 * β * ϕ
         A2 = μ + y * β * (Is2 + Ir2 * ϕ)
 
+<<<<<<< HEAD
         S2  = Λ / (Is2 * β + μ + Ir2 * β * ϕ)
+=======
+        S2  = Λ / A_denom
+        Es2 = ((1 - p_par) * β * S2 * Is2) / (δ + μ + x * β * Is2)
+        Er2 = ((1 - p_par) * ϕ * β * S2 * Ir2) / (δ + μ + x * ϕ * β * Ir2)
+>>>>>>> cf4be9e89b444008a9c11187d4ec49e9d0dc65a5
         T2  = (Is2 * k) / (γ + μ)
         R2  = (Ir2 * η * (γ + μ) - Is2 * k * γ * (-1 + α + σ)) / ((γ + μ) * (μ + y * β * (Is2 + Ir2 * ϕ)))
         Es2 = (Is2 * ((d_S + μ) * (γ + μ) * A * A2 + k * (γ + μ - γ * σ) * A * A2 - p * β * Λ * (γ + μ) * A2 - y * β * A * (Ir2 * η * (γ + μ) + Is2 * k * γ * (1 - α - σ)))) / ((γ + μ) * A * A2 * (Is2 * x * β + δ))
@@ -222,11 +242,6 @@ function calcular_P2(β, ϕ)
     # Se houver apenas 1 solução, retorna a tupla direta. Se houver mais, retorna a lista.
     return pontos_P2
 end
-
-# Definição dos cenários de fitness da cepa resistente
- phi_baixo = 0.7   # ϕ < 1: Cepa resistente com custo de fitness (menos transmissível)
- phi_alto  = 1.2   # ϕ > 1: Cepa resistente com mutação compensatória (mais transmissível)
-
 
 
 
