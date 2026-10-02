@@ -202,11 +202,12 @@ p1 = ggplot(df_resumo) +
         size = 8,         # Equivalente ao markersize
         alpha = 1, shape = :circle         # Transparência
     ) +
-    geom_vline(xintercept = 4.0, color = "black", linestyle = :dash)+
+    geom_vline(xintercept = 4.0, color = :black, linestyle = :dash)+
     labs(
         x = L"\beta",
-        y = L"\phi",
-        color = "Points"    # Título da legenda (ajuste como preferir)
+        y = L"\phi"
+        #,
+        #color = "Points"    # Título da legenda (ajuste como preferir)
     ) +
     #geom_vline(xintercept = 1, color = :black, linestyle = :dash)+
     #geom_hline(yintercept = 1, color = :black, linestyle = :dot)+
@@ -228,6 +229,26 @@ df_check = @chain df_limpo begin
     @filter(beta == 4.0)
 end
 
+@chain df_check begin
+    @filter(beta == 4.0, phi == 0.8, Estabilidade == "true")
+end
+
+mapa_pontos = Dict(
+    "P0" => :circle,
+    "P1" => :rect,
+    "P2" => :utriangle,
+    "P3" => :diamond,
+    "P4" => :cross,
+    "P5" => :xcross,
+    "P6" => :star5
+    # Adicione os demais pontos presentes no seu dataset aqui
+)
+
+
+# 2. Crie a nova coluna no DataFrame
+df_check.Ponto_shape = [get(mapa_pontos, p, :circle) for p in df_check.Ponto]
+
+# 3. Plote utilizando a nova coluna no aes(shape = ...)
 p2 = ggplot(df_check) +
     geom_point(
         aes(x = :phi, y = :Ir, color = :Estabilidade), 
@@ -273,16 +294,10 @@ p3 = ggplot(df_check) +
     )+ # Mantém a paleta de cores 'tab10'
     meu_tema_branco;
 
-
 # 1. Monte o layout juntando seus gráficos
 layout_spec = (p1/p2)/p3
 
 
-p1
-
-p2
-
-p3
 
 
 # Runge-Kutta
@@ -310,7 +325,7 @@ end
 # condiçoes iniciais
 u0 = [1000, 0, 0, 1, 1, 0, 0, 0]
 β = 4.0
-ϕ = 0.4 # 0.4?
+ϕ = 0.8 # 0.4?
 
 
 p = (β, ϕ)
@@ -322,10 +337,9 @@ prob = ODEProblem(modelo_tuberculose!, u0, tspan, p)
 sol = DifferentialEquations.solve(prob, Rosenbrock23())
 
 # 5. Plotar os resultados básicos
-#Plots.plot(sol, idxs=(1:4), label=["A" "Aw" "I" "Iw"], title="População de Mosquitos")
 Plots.plot(sol, idxs=(4:5), label=["Is" "Ir"], title="Número de infectados")
 
-
+sol.u[end]
 
 #? Um gráfico com o ponto P1 estável
 
