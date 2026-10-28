@@ -92,7 +92,7 @@ function calcular_P0(β, ϕ)
     
     # Retorna o ponto, os R0s calculados, os autovalores e o veredito de estabilidade
     return P0, r0s_val, r0r_val, valores, est
-end
+end 
 
 function calcular_P1(β, ϕ)
     # Calcula o R0r para saber se a cepa resistente consegue sobreviver
@@ -125,9 +125,6 @@ function calcular_P1(β, ϕ)
     if isempty(raizes_positivas)
         return nothing # Se não houver raiz real positiva, o equilíbrio endêmico não existe
     end
-    
-    # Seleciona a menor raiz positiva viável fisicamente
-    # Ir1 = real(minimum(raizes_positivas))
     
     # Calcula o R0s para este cenário
     r0s_val = R0s(β, ϕ)

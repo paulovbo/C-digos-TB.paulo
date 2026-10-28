@@ -14,6 +14,8 @@ using Makie
 using DifferentialEquations
 using HomotopyContinuation
 using CSV
+using TidierPlots
+
 # 1. Parametros Demograficos
 const μ = 0.01296
 const Λ = 0.01296

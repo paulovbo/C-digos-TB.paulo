@@ -1,10 +1,8 @@
-
-
-#include("parameters_tb.jl")
+include("parameters_tb.jl")
 include("functions_tb.jl")
 
 
-# 1. Cria um tema customizado com tudo o que você pediu
+# 1. Cria um tema customizado atualizado (sem grade e sem borda na legenda)
 meu_tema_branco = Theme(
     backgroundcolor = :white,
     Axis = (
@@ -13,10 +11,16 @@ meu_tema_branco = Theme(
         bottomspinevisible = true,
         leftspinecolor = :black,
         bottomspinecolor = :black,
+        xgridvisible = false, # Remove grade vertical
+        ygridvisible = false, # Remove grade horizontal
         xticklabelsize = 16,
         yticklabelsize = 16,
         xlabelsize = 30,
         ylabelsize = 30
+    ),
+    Legend = (
+        framevisible = false, # Remove a borda da legenda
+        labelsize = 16
     )
 )
 
@@ -28,19 +32,14 @@ R0r_v = collect(0.1:0.1:4.0)
 R0s_v  = collect(0.1:0.1:4.0)
 
 
-β_v = R0s_v ./ (((Λ / μ) * (γ + μ) * (δ + p * μ)) / ((δ + μ) * ((μ + k + d_S) * (γ + μ) - σ * γ * k)))
-#R0s.(β_v, 0.1)
-
-#R0r(β, ϕ) = (ϕ * β * (Λ / μ) * (p * μ + δ)) / ((δ + μ) * (η + μ + d_R))
-
+β_v = R0s_v ./ (((Λ / μ) * (γ + μ) * (δ + p_par * μ)) / ((δ + μ) * ((μ + k + d_S) * (γ + μ) - σ * γ * k)))
 
 df_beta = DataFrame([col => Any[] for col in [:beta, :R0s, :R0r, :phi]])
 
 
 for (R0r_i, β) in Iterators.product(R0s_v, β_v)
     R0s_i = R0s(β, 0.0)
-    ϕ = R0r_i/((β * (Λ / μ) * (p * μ + δ)) / ((δ + μ) * (η + μ + d_R)))
-    # Adiciona a linha respeitando a ordem das colunas do DataFrame 
+    ϕ = R0r_i/((β * (Λ / μ) * (p_par * μ + δ)) / ((δ + μ) * (η + μ + d_R)))
     push!(df_beta, [β, R0s_i, R0r_i, ϕ])
 end
 
@@ -58,7 +57,6 @@ df_equilibrios = DataFrame([col => Any[] for col in colunas])
         β = df_beta.beta[i]
         ϕ = df_beta.phi[i]
 
-        # Cálculo dos pontos de equilíbrio do modelo
         p0_res = calcular_P0(β, ϕ)
         adicionar_resultado!(df_equilibrios, "P0", β, ϕ, p0_res)
 
@@ -70,8 +68,6 @@ df_equilibrios = DataFrame([col => Any[] for col in colunas])
 
 end
 
-
-#CSV.write("df_equilibrios.csv", df_equilibrios)
 
 # 1. Garanta que os dados estão limpos e são do tipo correto (fora do Tidier)
 df_limpo = DataFrame(
@@ -88,38 +84,37 @@ df_limpo.R0s = round.(df_limpo.R0s, digits=2)
 
 df_limpo = df_limpo[df_limpo.R0r .<= 4.0, :]
 
-# 3. Agrupamento usando a sintaxe nativa do DataFrames (mais robusta para Any/Float)
+# 3. Agrupamento
 df_resumo = combine(groupby(df_limpo, [:R0r, :R0s])) do sdf
-    # Aqui dentro, 'sdf' é o sub-dataframe de cada grupo
     pontos_unicos = sort(unique(sdf.Ponto))
     return (Lista_Pontos = join(pontos_unicos, ", "),)
 end
 
+# 4. Regresso aos círculos (tamanho ajustado para não sobrepor)
 p1 = ggplot(df_resumo) +
     geom_point(
         aes(x = :R0r, y = :R0s, color = :Lista_Pontos), 
-        size = 8,         # Equivalente ao markersize
-        alpha = 1, shape = :circle         # Transparência
+        size = 10,       # Tamanho ideal (se ainda sobrepuser, desça para 9)
+        alpha = 1, shape = :circle 
     ) +
+    geom_vline(xintercept = 1, color = :black, linestyle = :dash) +
+    geom_hline(yintercept = 1, color = :black, linestyle = :dash) +
     labs(
         x = L"R_{0r}",
-        y = L"R_{0s}",
-        color = "Points"    # Título da legenda (ajuste como preferir)
+        y = L"R_{0s}"
     ) +
-    #geom_vline(xintercept = 1, color = :black, linestyle = :dash)+
-    #geom_hline(yintercept = 1, color = :black, linestyle = :dot)+
     scale_color_manual(
-    values = c(
-        "#7F3C8D", "#11A579", "#3969AC", "#F2B701", 
-        "#E73F74", "#80BA5A", "#E68310", "#008695", 
-        "#CF1C90", "#f97b72", "#4b4b8f", "#A5AA99"
-    )
-    )+ # Mantém a paleta de cores 'tab10'
-    meu_tema_branco;
+        values = c(
+            "#7F3C8D", "#11A579", "#3969AC", "#F2B701", 
+            "#E73F74", "#80BA5A", "#E68310", "#008695", 
+            "#CF1C90", "#f97b72", "#4b4b8f", "#A5AA99"
+        )
+    ) + 
+    meu_tema_branco
+
 p1
 
-# 2. Use a função save do Makie para exportar
-ggsave("est_C1.png", p1) # Salva em formato vetorial PDF (ótimo para artigos)
+ggsave("est_C1_final.png", p1)
 
 ##---------------------------------------------------------
 
@@ -129,7 +124,7 @@ include("functions_tb.jl")
 
 
 
-# 1. Cria um tema customizado com tudo o que você pediu
+# 1. Tema customizado limpo (sem grades e sem bordas na legenda)
 meu_tema_branco = Theme(
     backgroundcolor = :white,
     Axis = (
@@ -138,13 +133,18 @@ meu_tema_branco = Theme(
         bottomspinevisible = true,
         leftspinecolor = :black,
         bottomspinecolor = :black,
+        xgridvisible = false,
+        ygridvisible = false,
         xticklabelsize = 16,
         yticklabelsize = 16,
         xlabelsize = 30,
         ylabelsize = 30
+    ),
+    Legend = (
+        framevisible = false,
+        labelsize = 16
     )
 )
-
 
 colunas = [
     :beta, :phi, :ponto, 
@@ -155,12 +155,9 @@ colunas = [
 betas = collect(0.1:0.1:30)
 phis = collect(0.1:0.1:2)
 
-
 df_equilibrios = DataFrame([col => Any[] for col in colunas])
 
-
 @showprogress "Calculando equilíbrios..." for (β, ϕ) in Iterators.product(betas, phis)
-        # Cálculo dos pontos de equilíbrio do modelo
         p0_res = calcular_P0(β, ϕ)
         adicionar_resultado!(df_equilibrios, "P0", β, ϕ, p0_res)
 
@@ -169,10 +166,8 @@ df_equilibrios = DataFrame([col => Any[] for col in colunas])
 
         p2_res = calcular_P2(β, ϕ)
         adicionar_resultado!(df_equilibrios, "P2", β, ϕ, p2_res)
-
 end
 
-# 1. Garanta que os dados estão limpos e são do tipo correto (fora do Tidier)
 df_limpo = DataFrame(
     beta = Float64.(df_equilibrios.beta),
     phi = Float64.(df_equilibrios.phi),
@@ -184,240 +179,142 @@ df_limpo = DataFrame(
     Is = Float64.(df_equilibrios.Is)
 )
 
-# 2. Arredondamento explícito
 df_limpo.R0r = round.(df_limpo.R0r, digits=2)
 df_limpo.R0s = round.(df_limpo.R0s, digits=2)
 
-
-# 3. Agrupamento usando a sintaxe nativa do DataFrames (mais robusta para Any/Float)
 df_resumo = combine(groupby(df_limpo, [:beta, :phi])) do sdf
-    # Aqui dentro, 'sdf' é o sub-dataframe de cada grupo
     pontos_unicos = sort(unique(sdf.Ponto))
     return (Lista_Pontos = join(pontos_unicos, ", "),)
 end
 
+# Gráfico 1 (Principal)
 p1 = ggplot(df_resumo) +
+
     geom_point(
         aes(x = :beta, y = :phi, color = :Lista_Pontos), 
-        size = 8,         # Equivalente ao markersize
-        alpha = 1, shape = :circle         # Transparência
+        size = 10,       
+        alpha = 1, shape = :circle 
     ) +
     geom_vline(xintercept = 4.0, color = :black, linestyle = :dash)+
     labs(
         x = L"\beta",
         y = L"\phi"
-        #,
-        #color = "Points"    # Título da legenda (ajuste como preferir)
     ) +
-    #geom_vline(xintercept = 1, color = :black, linestyle = :dash)+
-    #geom_hline(yintercept = 1, color = :black, linestyle = :dot)+
-    scale_color_manual(
-    values = c(
-        "#7F3C8D", "#11A579", "#3969AC", "#F2B701", 
-        "#E73F74", "#80BA5A", "#E68310", "#008695", 
-        "#CF1C90", "#f97b72", "#4b4b8f", "#A5AA99"
-    )
-    )+ # Mantém a paleta de cores 'tab10'
-    meu_tema_branco;
-
-# 2. Use a função save do Makie para exportar
-ggsave("est_C2.png", p1) # Salva em formato vetorial PDF (ótimo para artigos)
-
-
-
-df_check = @chain df_limpo begin
-    @filter(beta == 4.0)
-end
-
-@chain df_check begin
-    @filter(beta == 4.0, phi == 0.8, Estabilidade == "true")
-end
-
-mapa_pontos = Dict(
-    "P0" => :circle,
-    "P1" => :rect,
-    "P2" => :utriangle,
-    "P3" => :diamond,
-    "P4" => :cross,
-    "P5" => :xcross,
-    "P6" => :star5
-    # Adicione os demais pontos presentes no seu dataset aqui
-)
-
-
-# 2. Crie a nova coluna no DataFrame
-df_check.Ponto_shape = [get(mapa_pontos, p, :circle) for p in df_check.Ponto]
-
-# 3. Plote utilizando a nova coluna no aes(shape = ...)
-p2 = ggplot(df_check) +
-    geom_point(
-        aes(x = :phi, y = :Ir, color = :Estabilidade), 
-        size = 8,         # Equivalente ao markersize
-        alpha = 1, shape = :circle         # Transparência
-    ) +
-    labs(
-        x = L"\phi",
-        y = L"Ir",
-        color = "Estabilidade"    # Título da legenda (ajuste como preferir)
-    ) +
-    #geom_vline(xintercept = 1, color = :black, linestyle = :dash)+
-    #geom_hline(yintercept = 1, color = :black, linestyle = :dot)+
-    scale_color_manual(
-    values = c(
-        "#7F3C8D", "#11A579", "#3969AC", "#F2B701", 
-        "#E73F74", "#80BA5A", "#E68310", "#008695", 
-        "#CF1C90", "#f97b72", "#4b4b8f", "#A5AA99"
-    )
-    )+ # Mantém a paleta de cores 'tab10'
-    meu_tema_branco;
-
-
-p3 = ggplot(df_check) +
-    geom_point(
-        aes(x = :phi, y = :Is, color = :Estabilidade), 
-        size = 8,         # Equivalente ao markersize
-        alpha = 1, shape = :circle         # Transparência
-    ) +
-    labs(
-        x = L"\phi",
-        y = L"Is",
-        color = "Estabilidade"    # Título da legenda (ajuste como preferir)
-    ) +
-    #geom_vline(xintercept = 1, color = :black, linestyle = :dash)+
-    #geom_hline(yintercept = 1, color = :black, linestyle = :dot)+
     scale_color_manual(
         values = c(
             "#7F3C8D", "#11A579", "#3969AC", "#F2B701", 
             "#E73F74", "#80BA5A", "#E68310", "#008695", 
             "#CF1C90", "#f97b72", "#4b4b8f", "#A5AA99"
         )
-    )+ # Mantém a paleta de cores 'tab10'
-    meu_tema_branco;
+    ) + 
+    meu_tema_branco
 
-# 1. Monte o layout juntando seus gráficos
-layout_spec = (p1/p2)/p3
+# Filtros para P2 e P3
+# 1. Filtro para beta == 4.0
+df_check = @chain df_limpo begin
+    @filter(beta == 4.0)
+end
 
+# Separação por ponto de equilíbrio
+df_p0 = @filter(df_check, Ponto == "P0")
+df_p1 = @filter(df_check, Ponto == "P1")
+df_p2 = @filter(df_check, Ponto == "P2")
 
+# 2. Gráfico Ir (Infectados Resistentes)
+p2 = ggplot() +
+    # Linhas sutis ligando os ramos de bifurcação
+    geom_line(df_p0, aes(x = :phi, y = :Ir), color = :gray70, linestyle = :dash) +
+    geom_line(df_p1, aes(x = :phi, y = :Ir), color = :gray70, linestyle = :dash) +
+    geom_line(df_p2, aes(x = :phi, y = :Ir), color = :gray70, linestyle = :dash) +
+    # Pontos com formas para cada Ponto e cor para Estabilidade
+    geom_point(df_p0, aes(x = :phi, y = :Ir, color = :Estabilidade), size = 7, shape = :circle) +
+    geom_point(df_p1, aes(x = :phi, y = :Ir, color = :Estabilidade), size = 7, shape = :utriangle) +
+    geom_point(df_p2, aes(x = :phi, y = :Ir, color = :Estabilidade), size = 8, shape = :diamond) +
+    labs(
+        x = L"\phi",
+        y = L"I_r"
+    ) +
+    scale_color_manual(
+        values = c("#E73F74", "#11A579") # Rosa = Instável, Verde = Estável
+    ) + 
+    meu_tema_branco
+
+# 3. Gráfico Is (Infectados Sensíveis)
+p3 = ggplot() +
+    geom_line(df_p0, aes(x = :phi, y = :Is), color = :gray70, linestyle = :dash) +
+    geom_line(df_p1, aes(x = :phi, y = :Is), color = :gray70, linestyle = :dash) +
+    geom_line(df_p2, aes(x = :phi, y = :Is), color = :gray70, linestyle = :dash) +
+    geom_point(df_p0, aes(x = :phi, y = :Is, color = :Estabilidade), size = 7, shape = :circle) +
+    geom_point(df_p1, aes(x = :phi, y = :Is, color = :Estabilidade), size = 7, shape = :utriangle) +
+    geom_point(df_p2, aes(x = :phi, y = :Is, color = :Estabilidade), size = 8, shape = :diamond) +
+    labs(
+        x = L"\phi",
+        y = L"I_s"
+    ) +
+    scale_color_manual(
+        values = c("#E73F74", "#11A579")
+    ) + 
+    meu_tema_branco
+
+# 4. Montagem do Layout com proporção ajustada (p1 maior no topo, p2 e p3 expandidos)
+layout_spec = p1 / (p2 | p3)
+
+layout_spec
+
+# 5. Salva garantindo a largura do painel
+ggsave("painel_estabilidade_otimizado.png", layout_spec, width = 14, height = 9)
 
 
 # Runge-Kutta
 
-# β = 4.0 e ϕ = 0.2
+using DifferentialEquations
+using Plots
 
- function modelo_tuberculose!(du, u, p, t)
-    # 1. Desempacotar variáveis de estado (10 variáveis)
-   # Estados
-    S, E_s, E_r, I_s, I_r, T, R = u
+# 1. Definição do Modelo de Tuberculose (7 compartimentos: S, Es, Er, Is, Ir, T, R)
+function modelo_tuberculose!(du, u, p, t)
+    S, Es, Er, Is, Ir, T, R = u
+    β, ϕ = p
 
-    β = p[1]
-    ϕ = p[2]
-    # Equações
-    du[1] = Λ - β * S * (I_s + ϕ * I_r) - μ * S
-    du[2] = (1 - p_par) * β * S * I_s - (δ + μ + x * β * I_s) * E_s
-    du[3] = (1 - p_par) * ϕ * β * S * I_r - (δ + μ + x * ϕ * β * I_r) * E_r
-    du[4] = p_par * β * S * I_s + δ * E_s + x * β * E_s * I_s + σ * γ * T + y * β * R * I_s - (k + μ + d_S) * I_s
-    du[5] = p_par * ϕ * β * S * I_r + δ * E_r + x * ϕ * β * E_r * I_r + α * γ * T + y * ϕ * β * R * I_r - (η + μ + d_R) * I_r
-    du[6] = k * I_s - (γ + μ) * T
-    du[7] = (1 - α - σ) * γ * T + η * I_r - (y * β * I_s + y * ϕ * β * I_r + μ) * R
+    # Equações diferenciais
+    du[1] = Λ - β * S * (Is + ϕ * Ir) - μ * S
+    du[2] = (1 - p_par) * β * S * Is - (δ + μ + x * β * Is) * Es
+    du[3] = (1 - p_par) * ϕ * β * S * Ir - (δ + μ + x * ϕ * β * Ir) * Er
+    du[4] = p_par * β * S * Is + δ * Es + x * β * Es * Is + σ * γ * T + y * β * R * Is - (k + μ + d_S) * Is
+    du[5] = p_par * ϕ * β * S * Ir + δ * Er + x * ϕ * β * Er * Ir + α * γ * T + y * ϕ * β * R * Ir - (η + μ + d_R) * Ir
+    du[6] = k * Is - (γ + μ) * T
+    du[7] = (1 - α - σ) * γ * T + η * Ir - (y * β * Is + y * ϕ * β * Ir + μ) * R
 end
 
-#? Um gráfico com o ponto que ninguem é estável
-# condiçoes iniciais
-u0 = [1000, 0, 0, 1, 1, 0, 0, 0]
-β = 4.0
-ϕ = 0.8 # 0.4?
-
-
-p = (β, ϕ)
+# Condição inicial padrão de 7 elementos: [S, Es, Er, Is, Ir, T, R]
+u0_padrao = [1000.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]
 tspan = (0.0, 1000.0)
 
-prob = ODEProblem(modelo_tuberculose!, u0, tspan, p)
 
-# Resolve a EDO de forma silenciosa para não poluir o terminal em paralelo (save_everystep=false economiza muita memória)
-sol = DifferentialEquations.solve(prob, Rosenbrock23())
+# ==========================================
+# SIMULAÇÃO 1: β = 4.0, ϕ = 0.8
+# ==========================================
+p1_sim = (4.0, 0.8)
+prob1 = ODEProblem(modelo_tuberculose!, u0_padrao, tspan, p1_sim)
+sol1 = DifferentialEquations.solve(prob1, Rosenbrock23())
 
-# 5. Plotar os resultados básicos
-Plots.plot(sol, idxs=(4:5), label=["Is" "Ir"], title="Número de infectados")
-
-sol.u[end]
-
-#? Um gráfico com o ponto P1 estável
+Plots.plot(sol1, idxs=[4, 5], label=["Is" "Ir"], title="Infectados (β=4.0, ϕ=0.8)", xlabel="Tempo", ylabel="População")
 
 
-df_limpo[df_limpo.Ponto .== "P1" .&& df_limpo.Estabilidade .== "true",:]
-df_limpo[df_limpo.Ponto .== "P1" .&& df_limpo.Estabilidade .== "true", [:Is, :Ir]]
+# ==========================================
+# SIMULAÇÃO 2: Ponto P1 Estável (β = 2.9, ϕ = 0.6)
+# ==========================================
+p2_sim = (2.9, 0.6)
+prob2 = ODEProblem(modelo_tuberculose!, u0_padrao, tspan, p2_sim)
+sol2 = DifferentialEquations.solve(prob2, Rosenbrock23())
 
-# condiçoes iniciais
-u0 = [1000, 0, 0, 1, 1, 0, 0]
-β = 2.9 #coexistencia
-ϕ = 0.6 # 0.4?
-
-
-p = (β, ϕ)
-tspan = (0.0, 100000000.0)
-
-prob = ODEProblem(modelo_tuberculose!, u0, tspan, p)
-
-# Resolve a EDO de forma silenciosa para não poluir o terminal em paralelo (save_everystep=false economiza muita memória)
-sol = DifferentialEquations.solve(prob, Rosenbrock23())
+Plots.plot(sol2, idxs=[4, 5], label=["Is" "Ir"], title="P1 Estável (β=2.9, ϕ=0.6)", yscale=:log10, xlabel="Tempo", ylabel="População (log)")
 
 
+# ==========================================
+# SIMULAÇÃO 3: Ponto P2 Estável (β = 2.1, ϕ = 0.5)
+# ==========================================
+p3_sim = (2.1, 0.5)
+prob3 = ODEProblem(modelo_tuberculose!, u0_padrao, tspan, p3_sim)
+sol3 = DifferentialEquations.solve(prob3, Rosenbrock23())
 
-# 5. Plotar os resultados básicos
-#Plots.plot(sol, idxs=(1:4), label=["A" "Aw" "I" "Iw"], title="População de Mosquitos")
-Plots.plot(sol, idxs=(4:5), label=["Is" "Ir"], yscale = :log10, title="Número de infectados")
-
-sol.u[end]
-
-
-
-
-
-#? Um gráfico com o ponto P2 estável
-
-
-df_limpo[df_limpo.Ponto .== "P2" .&& df_limpo.Estabilidade .== "true",:]
-df_limpo[df_limpo.Ponto .== "P2" .&& df_limpo.Estabilidade .== "true", [:Is, :Ir]]
-
-u0 = [1000, 0, 0, 1, 1, 0, 0]
-β = 2.1 #coexistencia
-ϕ = 0.5 # 0.4?
-
-
-p = (β, ϕ)
-tspan = (0.0, 10000000.0)
-
-prob = ODEProblem(modelo_tuberculose!, u0, tspan, p)
-
-# Resolve a EDO de forma silenciosa para não poluir o terminal em paralelo (save_everystep=false economiza muita memória)
-sol = DifferentialEquations.solve(prob, Rosenbrock23())
-
-
-
-# 5. Plotar os resultados básicos
-#Plots.plot(sol, idxs=(1:4), label=["A" "Aw" "I" "Iw"], title="População de Mosquitos")
-Plots.plot(sol, idxs=(4:5), label=["Is" "Ir"], yscale = :log10, title="Número de infectados")
-
-sol.u[end]
-
-
-
-df_limpo[df_limpo.Ponto .== "P1" .&& df_limpo.Estabilidade .== "true", [:Is, :Ir]]
-
-##simulacao individual
-# 1. Condições Iniciais (u0) - Altere para os valores reais do seu problema
-# Ordem: A, Aw, I, Iw, F, Fw, M, Mw, MT, U
-u0 = [500.0, 100.0, 50.0, 10.0, 40.0, 10.0, 60.0, 15.0, 10.0, 0.0]
-
-# 2. Definição dos Parâmetros (p) como NamedTuple
-# Substitua os valores fictícios abaixo pelos dados reais da sua pesquisa
-p = (
-   0.4, 0.35, 0.1, 0.4, 0.35, 0.05, 0.0           # Vetor com os 6 coeficientes para o cálculo de Λ
-)
-
-# 3. Tempo de simulação (Início, Fim)
-tspan = (0.0, 15000.0)
-
-# 4. Configurar e resolver o problema de EDO
-prob = ODEProblem(modelo_mosquito!, u0, tspan, p)
-sol = solve(prob, Tsit5(), reltol=1e-6, abstol=1e-6)
+Plots.plot(sol3, idxs=[4, 5], label=["Is" "Ir"], title="P2 Estável (β=2.1, ϕ=0.5)", yscale=:log10, xlabel="Tempo", ylabel="População (log)")
