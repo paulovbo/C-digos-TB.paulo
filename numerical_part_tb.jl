@@ -287,7 +287,7 @@ end
 
 # Condição inicial padrão de 7 elementos: [S, Es, Er, Is, Ir, T, R]
 u0_padrao = [1000.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]
-tspan = (0.0, 1000.0)
+tspan = (0.0, 100000.0)
 
 
 # ==========================================
@@ -318,3 +318,6 @@ prob3 = ODEProblem(modelo_tuberculose!, u0_padrao, tspan, p3_sim)
 sol3 = DifferentialEquations.solve(prob3, Rosenbrock23())
 
 Plots.plot(sol3, idxs=[4, 5], label=["Is" "Ir"], title="P2 Estável (β=2.1, ϕ=0.5)", yscale=:log10, xlabel="Tempo", ylabel="População (log)")
+
+
+sol3.u[end]
