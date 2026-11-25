@@ -223,13 +223,13 @@ df_p2 = @filter(df_check, Ponto == "P2")
 # 2. Gráfico Ir (Infectados Resistentes)
 p2 = ggplot() +
     # Linhas sutis ligando os ramos de bifurcação
-    geom_line(df_p0, aes(x = :phi, y = :Ir), color = :gray70, linestyle = :dash) +
-    geom_line(df_p1, aes(x = :phi, y = :Ir), color = :gray70, linestyle = :dash) +
-    geom_line(df_p2, aes(x = :phi, y = :Ir), color = :gray70, linestyle = :dash) +
+    #geom_line(df_p0, aes(x = :phi, y = :Ir), color = :gray70, linestyle = :dash) +
+    #geom_line(df_p1, aes(x = :phi, y = :Ir), color = :gray70, linestyle = :dash) +
+    #geom_line(df_p2, aes(x = :phi, y = :Ir), color = :gray70, linestyle = :dash) +
     # Pontos com formas para cada Ponto e cor para Estabilidade
-    geom_point(df_p0, aes(x = :phi, y = :Ir, color = :Estabilidade), size = 7, shape = :circle) +
-    geom_point(df_p1, aes(x = :phi, y = :Ir, color = :Estabilidade), size = 7, shape = :utriangle) +
-    geom_point(df_p2, aes(x = :phi, y = :Ir, color = :Estabilidade), size = 8, shape = :diamond) +
+    geom_point(df_p0, aes(x = :phi, y = :Ir, color = :Estabilidade), size = 10, shape = :circle) +
+    geom_point(df_p1, aes(x = :phi, y = :Ir, color = :Estabilidade), size = 10, shape = :utriangle) +
+    geom_point(df_p2, aes(x = :phi, y = :Ir, color = :Estabilidade), size = 10, shape = :diamond) +
     labs(
         x = L"\phi",
         y = L"I_r"
@@ -241,12 +241,12 @@ p2 = ggplot() +
 
 # 3. Gráfico Is (Infectados Sensíveis)
 p3 = ggplot() +
-    geom_line(df_p0, aes(x = :phi, y = :Is), color = :gray70, linestyle = :dash) +
-    geom_line(df_p1, aes(x = :phi, y = :Is), color = :gray70, linestyle = :dash) +
-    geom_line(df_p2, aes(x = :phi, y = :Is), color = :gray70, linestyle = :dash) +
-    geom_point(df_p0, aes(x = :phi, y = :Is, color = :Estabilidade), size = 7, shape = :circle) +
-    geom_point(df_p1, aes(x = :phi, y = :Is, color = :Estabilidade), size = 7, shape = :utriangle) +
-    geom_point(df_p2, aes(x = :phi, y = :Is, color = :Estabilidade), size = 8, shape = :diamond) +
+    #geom_line(df_p0, aes(x = :phi, y = :Is), color = :gray70, linestyle = :dash) +
+    #geom_line(df_p1, aes(x = :phi, y = :Is), color = :gray70, linestyle = :dash) +
+    #geom_line(df_p2, aes(x = :phi, y = :Is), color = :gray70, linestyle = :dash) +
+    geom_point(df_p0, aes(x = :phi, y = :Is, color = :Estabilidade), size = 10, shape = :circle) +
+    geom_point(df_p1, aes(x = :phi, y = :Is, color = :Estabilidade), size = 10, shape = :utriangle) +
+    geom_point(df_p2, aes(x = :phi, y = :Is, color = :Estabilidade), size = 10, shape = :diamond) +
     labs(
         x = L"\phi",
         y = L"I_s"
@@ -260,6 +260,8 @@ p3 = ggplot() +
 layout_spec = p1 / (p2 | p3)
 
 layout_spec
+
+p2 | p3
 
 # 5. Salva garantindo a largura do painel
 ggsave("painel_estabilidade_otimizado.png", layout_spec, width = 14, height = 9)

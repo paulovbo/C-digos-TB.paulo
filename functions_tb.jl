@@ -197,7 +197,7 @@ function calcular_P2(β, ϕ)
     pontos_P2 = []
 
     for sol in solucoes_positivas
-        Is2, Ir2 = sol[1], sol[2]
+        Is2, Ir2 = sol[2], sol[1]
 
         A = Is2 * β + μ + Ir2 * β * ϕ
         A2 = μ + y * β * (Is2 + Ir2 * ϕ)
