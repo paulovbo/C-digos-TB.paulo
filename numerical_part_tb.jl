@@ -227,15 +227,15 @@ p2 = ggplot() +
     #geom_line(df_p1, aes(x = :phi, y = :Ir), color = :gray70, linestyle = :dash) +
     #geom_line(df_p2, aes(x = :phi, y = :Ir), color = :gray70, linestyle = :dash) +
     # Pontos com formas para cada Ponto e cor para Estabilidade
-    geom_point(df_p0, aes(x = :phi, y = :Ir, color = :Estabilidade), size = 10, shape = :circle) +
-    geom_point(df_p1, aes(x = :phi, y = :Ir, color = :Estabilidade), size = 10, shape = :utriangle) +
-    geom_point(df_p2, aes(x = :phi, y = :Ir, color = :Estabilidade), size = 10, shape = :diamond) +
+    geom_point(df_p0, aes(x = :phi, y = :Ir, color = :Estabilidade),size = 10, shape = :circle) +
+    geom_point(df_p1, aes(x = :phi, y = :Ir, color = :Estabilidade),  size = 10, shape = :utriangle) +
+    geom_point(df_p2, aes(x = :phi, y = :Ir, color = :Estabilidade),  size = 10, shape = :diamond) +
     labs(
         x = L"\phi",
         y = L"I_r"
     ) +
     scale_color_manual(
-        values = c("#E73F74", "#11A579") # Rosa = Instável, Verde = Estável
+        values = c("#E73F74", "#11A579")
     ) + 
     meu_tema_branco
 
@@ -256,12 +256,22 @@ p3 = ggplot() +
     ) + 
     meu_tema_branco
 
-# 4. Montagem do Layout com proporção ajustada (p1 maior no topo, p2 e p3 expandidos)
+
+M = TidierPlots.Makie
+
 layout_spec = p1 / (p2 | p3)
+res = TidierPlots.draw_ggplot(layout_spec)
+fig = res.figure # Extrai a Makie.Figure de dentro do MakieFigAxis
 
-layout_spec
+# Obtém o GridLayout da linha de baixo (aninhado em [2, 1] ou o layout principal)
+cell = M.contents(fig.layout[2, 1])[1]
+target_gl = cell isa M.GridLayout ? cell : fig.layout
 
-p2 | p3
+# Define a proporção 1:2 (p3 com o dobro da largura de p2)
+M.colsize!(target_gl, 1, M.Auto(1))
+M.colsize!(target_gl, 2, M.Auto(2))
+
+res
 
 # 5. Salva garantindo a largura do painel
 ggsave("painel_estabilidade_otimizado.png", layout_spec, width = 14, height = 9)
